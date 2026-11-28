@@ -24,3 +24,13 @@ Para confirmar publicaciones, configurá `SOLANA_IDL_PATH` con el IDL generado p
 el programa desplegado y `TIZORA_PROGRAM_ID` con su dirección pública.
 `SOLANA_RPC_URL` apunta a Devnet por defecto. El backend consulta la prueba a partir
 de la firma que envía ADMIN. La publicación se firma desde el cliente separado.
+
+La prueba de integración en Devnet usa el IDL y la rendición de prueba versionados.
+Desde `backend/`, con `blockchain/client` disponible en el checkout, ejecutá:
+
+```bash
+TIZORA_DEVNET_CLIENT_DIR="$(realpath ../blockchain/client)" ./mvnw -Dtest=DevnetPublicationTests test
+```
+
+La prueba consulta el RPC público y confirma la firma existente. Si configurás
+`TEST_DB_URL`, usá una base de pruebas vacía.
