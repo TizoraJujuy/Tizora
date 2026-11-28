@@ -1,5 +1,9 @@
 # Tizora
 
+![Un libro abierto y una escuela rural entre montañas de Jujuy](docs/assets/tizora-portada.webp)
+
+[Probar en local](#arranque-y-validación) · [Ver evidencia en Devnet](docs/blockchain-contract.md#prueba-en-devnet) · [Recorrido de evaluación](docs/demo.md)
+
 Tizora permite seguir el financiamiento, la compra y la entrega de materiales para escuelas rurales hasta una rendición pública verificable. El MVP usa un escenario de evaluación con aportes y comisiones simulados. Los registros se conservan en PostgreSQL y la huella SHA-256 de la rendición se publica en Solana Devnet.
 
 Se puede consultar la campaña, simular un aporte y verificar una rendición sin conectar una billetera. La autoridad de Tizora firma la publicación en Devnet.
