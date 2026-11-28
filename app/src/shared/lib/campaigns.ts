@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ApiError, requestApi } from "./api";
+import { publishedReport } from "./reports";
 
 export const campaignStatus = z.enum(["OPEN", "FUNDED", "PURCHASED", "DELIVERED", "REPORTED"]);
 
@@ -16,6 +17,7 @@ const campaignSummary = z.object({
 
 export const campaignDetail = campaignSummary.extend({
   description: z.string(),
+  report: publishedReport.nullable().optional(),
   timeline: z.array(z.object({
     type: z.enum(["OPENED", "FUNDED", "PURCHASED", "DELIVERED", "REPORTED"]),
     at: z.iso.datetime(),

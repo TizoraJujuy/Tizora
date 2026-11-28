@@ -33,11 +33,16 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
         />
       )}
       <CampaignTimeline timeline={campaign.timeline} />
-      {campaign.demo && (
-        <Link href={`/campaigns/${campaign.id}/operations`} className="text-sm font-medium text-primary hover:underline">
-          Operaciones de la demo
+      <div className="flex flex-wrap gap-4 text-sm font-medium text-primary">
+        <Link href={`/campaigns/${campaign.id}/verify`} className="hover:underline">
+          Verificar rendición
         </Link>
-      )}
+        {campaign.demo && (
+          <Link href={`/campaigns/${campaign.id}/operations`} className="hover:underline">
+            Operaciones de la demo
+          </Link>
+        )}
+      </div>
     </article>
   );
 }
