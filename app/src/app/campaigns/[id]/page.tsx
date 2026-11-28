@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DonationForm } from "@/features/donations/DonationForm";
 import { CampaignLoadError } from "@/shared/components/CampaignLoadError";
 import { CampaignProgress } from "@/shared/components/CampaignProgress";
 import { Card } from "@/shared/components/ui/Card";
@@ -27,6 +28,14 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
         <p className="mt-3 whitespace-pre-line text-muted-foreground">{campaign.description}</p>
         <CampaignProgress campaign={campaign} />
       </Card>
+      {campaign.demo && (
+        <DonationForm
+          key={campaign.id}
+          campaignId={campaign.id}
+          open={campaign.status === "OPEN" && BigInt(campaign.creditedMinor) < BigInt(campaign.goalMinor)}
+          remainingMinor={String(BigInt(campaign.goalMinor) - BigInt(campaign.creditedMinor))}
+        />
+      )}
       <Card title="Línea de tiempo">
         {campaign.timeline.length === 0 ? (
           <p className="text-sm text-muted-foreground">Todavía no hay novedades.</p>

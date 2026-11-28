@@ -1,0 +1,38 @@
+import { z } from "zod";
+
+const apiError = z.object({ code: z.string() });
+
+export class ApiError extends Error {
+  constructor(public readonly status: number, public readonly code?: string) {
+    super(`La API respondió con HTTP ${status}`);
+  }
+}
+
+export async function requestApi(path: string, options: RequestInit = {}) {
+  const baseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080/api/v1").replace(/\/+$/, "");
+  const headers = new Headers(options.headers);
+  headers.set("Accept", "application/json");
+  if (options.body) headers.set("Content-Type", "application/json");
+
+  if (headers.has("Authorization")) {
+    const { protocol, hostname } = new URL(baseUrl);
+    const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+    if (protocol !== "https:" && !(protocol === "http:" && isLoopback)) {
+      throw new Error("La API debe usar HTTPS para enviar credenciales fuera de localhost.");
+    }
+  }
+
+  const response = await fetch(`${baseUrl}${path}`, {
+    ...options,
+    headers,
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) {
+    const error = apiError.safeParse(await response.json().catch(() => null));
+    throw new ApiError(response.status, error.data?.code);
+  }
+  return response;
+}
