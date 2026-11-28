@@ -16,6 +16,16 @@ Tizora permite seguir el financiamiento, la compra y la entrega de materiales es
 
 **Evidencia reproducible.** El [registro de Devnet](../docs/blockchain-contract.md#prueba-en-devnet) incluye el programa, la cuenta, el SHA-256 y la transacción confirmada. La prueba de integración consulta ese registro y verifica que la API sirva los bytes originales.
 
+## Billeteras y firma
+
+| Operación | Autorización |
+| --- | --- |
+| Consultar campañas, simular un aporte o verificar una rendición publicada | Acceso público |
+| Registrar la compra, confirmar la entrega o generar la rendición | Credenciales HTTP Basic del rol correspondiente |
+| Publicar la huella en Solana Devnet | Firma de la billetera autorizada de Tizora desde el cliente de publicación |
+
+Spring Boot recibe la firma pública, verifica la transacción por RPC y publica la rendición en la API después de validar el programa, la autoridad y el SHA-256. Las claves privadas permanecen en el entorno del firmante. El selector de billeteras del frontend no interviene en este flujo.
+
 ## Arranque local
 
 Se requiere JDK 17 y una base PostgreSQL dedicada a la evaluación. El repositorio incluye Maven Wrapper. La validación por API usa Python 3. Para firmar una publicación nueva necesitás el [cliente de blockchain](../blockchain/client/README.md) y acceso a la autoridad de Devnet.

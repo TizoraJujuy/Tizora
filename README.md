@@ -1,6 +1,12 @@
 # Tizora
 
+![Un libro abierto y una escuela rural entre montañas de Jujuy](docs/assets/tizora-portada.webp)
+
+[Probar en local](#arranque-y-validación) · [Ver evidencia en Devnet](docs/blockchain-contract.md#prueba-en-devnet) · [Recorrido de evaluación](docs/demo.md)
+
 Tizora permite seguir el financiamiento, la compra y la entrega de materiales para escuelas rurales hasta una rendición pública verificable. El MVP usa un escenario de evaluación con aportes y comisiones simulados. Los registros se conservan en PostgreSQL y la huella SHA-256 de la rendición se publica en Solana Devnet.
+
+Se puede consultar la campaña, simular un aporte y verificar una rendición sin conectar una billetera. La autoridad de Tizora firma la publicación en Devnet.
 
 ## Monorepo
 
@@ -18,7 +24,7 @@ El frontend en `app/` consume la API de Spring Boot. El [README del backend](bac
 1. Prepará PostgreSQL con una base `tizora`. Exportá las variables del [archivo de ejemplo](.env.example), incluidas las contraseñas de `admin` y `school`.
 2. Con JDK 17, corré `cd backend && ./mvnw test && ./mvnw spring-boot:run`. Comprobá `http://localhost:8080/api/v1/health`.
 3. En otra terminal, poné las variables públicas en `app/.env.local`. Corré `cd app && npm ci && npm run dev`. Abrí `http://localhost:3000`. Validá con `npm run lint` y `npm run build`.
-4. Para compilar Anchor y ejecutar las pruebas locales, seguí el [README de blockchain](blockchain/README.md). El despliegue y la firma Devnet se documentan en el PR de publicación.
+4. Para compilar Anchor y ejecutar las pruebas locales, seguí el [README de blockchain](blockchain/README.md). La [guía de integración](docs/integracion.md) incluye la prueba en localhost y la configuración de despliegue.
 
 ## Trabajo y entrega
 
@@ -28,4 +34,4 @@ El frontend en `app/` consume la API de Spring Boot. El [README del backend](bac
 - [Escenario y criterios de aceptación](docs/demo.md)
 - [Issues del monorepo](https://github.com/TizoraJujuy/Tizora/issues)
 
-La [evidencia en Devnet](docs/blockchain-contract.md#prueba-en-devnet) incluye la transacción confirmada y los datos necesarios para verificar la integridad del archivo publicado.
+La [prueba en Devnet](docs/blockchain-contract.md#prueba-en-devnet) incluye el archivo original, su SHA-256 y la transacción confirmada.
