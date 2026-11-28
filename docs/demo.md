@@ -1,5 +1,15 @@
 # Demo y aceptación
 
+## Guion de 3 minutos
+
+| Tiempo | Pantalla y acción | Qué decir |
+| --- | --- | --- |
+| 0:00–0:30 | Abrir la campaña de 30 libros y señalar escuela, meta y progreso. | «Una escuela rural necesita 30 libros. En Tizora podemos seguir el aporte, la compra y la entrega en la misma campaña». |
+| 0:30–1:05 | Cotizar USD 50 y confirmar el total simulado de USD 53,50. Mostrar la meta alcanzada. | «La escuela recibe USD 50 de crédito de demo. La pantalla muestra USD 2 de comisión y USD 1,50 de procesamiento antes de confirmar». |
+| 1:05–1:40 | Mostrar compra con comprobante ficticio y entrega confirmada por la escuela. Generar y descargar la rendición. | «Administración registra la compra. La escuela confirma la entrega con su propio acceso. La rendición queda lista para publicar». |
+| 1:40–2:25 | Mostrar la publicación confirmada y abrir la transacción en Explorer con Devnet seleccionado. | «El cliente local publica el SHA-256 en Devnet. La transacción es real y los importes del aporte forman parte de una simulación». |
+| 2:25–3:00 | Verificar el original y después una copia con un byte cambiado. | «VERIFIED indica que los bytes coinciden con el registro. Al cambiar el archivo, la misma comprobación devuelve MISMATCH». |
+
 ## Recorrido
 
 1. Abrir la campaña ficticia de 30 libros. Mostrar meta USD 500 y USD 450 acreditados.
@@ -15,3 +25,14 @@
 - Confirmar que otra autoridad y otra publicación de la misma PDA fallan. Comparar SHA-256 entre archivo descargado y cuenta on-chain.
 - Probar las URLs en navegador limpio y conservar evidencia real de program ID, PDA, firma, enlace de Explorer y verificación. Ante una caída de RPC, mostrar el error y, si existe, una evidencia previa identificada como tal.
 - Producto valida guion y presentación. El equipo confirma requisitos del portal, despliegues efectivos, video y envío con los organizadores.
+
+## Checklist de ensayo y entrega
+
+- [ ] Producto confirma track, horario, entregables y permisos de acceso al repo según [#5](https://github.com/TizoraJujuy/Tizora/issues/5).
+- [ ] El equipo valida el recorrido integrado de [#18](https://github.com/TizoraJujuy/Tizora/issues/18) desde un navegador limpio. Abrir las URLs de la app, el repo y Explorer con la sesión que tendrá el jurado.
+- [ ] Ejecutar el guion desde el estado inicial de USD 450. Confirmar el total de USD 53,50 y comprobar que un reintento deja un solo crédito.
+- [ ] Comprobar compra, rechazo por rol, entrega, SHA-256 pendiente y el cambio a publicado después de confirmar la firma.
+- [ ] Guardar enlace de Explorer, program ID, PDA, firma y hash. Guardar el original y una copia alterada con nombres distintos para repetir la verificación.
+- [ ] Ensayar el guion completo con Producto al mando y registrar fecha, duración, participantes y cualquier paso que haya fallado.
+- [ ] Si el portal lo requiere, grabar y abrir el video desde una sesión limpia. Mantener contraseñas y claves fuera de la captura.
+- [ ] Producto confirma el envío con el equipo y registra hora, enlace o recibo que devuelve el portal.
