@@ -110,7 +110,7 @@ class CampaignService {
         Campaign campaign = lock(id);
         requireStatus(campaign, Campaign.Status.FUNDED);
         if (!receiptRefs.contains(receiptRef)) {
-            throw error(HttpStatus.BAD_REQUEST, "INVALID_RECEIPT", "Comprobante fuera de la lista de demo");
+            throw error(HttpStatus.BAD_REQUEST, "INVALID_RECEIPT", "El comprobante no está habilitado para esta evaluación");
         }
         long purchaseAmount = minor(amount);
         if (purchaseAmount > credited(id)) {
@@ -241,7 +241,7 @@ class CampaignService {
 
     private Quote price(String currency, String netMinor) {
         if (!"USD".equals(currency)) {
-            throw error(HttpStatus.BAD_REQUEST, "INVALID_CURRENCY", "La cotización de demo admite USD");
+            throw error(HttpStatus.BAD_REQUEST, "INVALID_CURRENCY", "La moneda admitida para los aportes simulados es USD");
         }
         BigDecimal net = BigDecimal.valueOf(minor(netMinor));
         BigDecimal platformFee = net.multiply(new BigDecimal("0.04")).setScale(0, RoundingMode.HALF_UP);

@@ -31,7 +31,10 @@ import static org.springframework.http.HttpStatus.OK;
     "spring.datasource.url=${TEST_DB_URL:jdbc:h2:mem:devnet;MODE=PostgreSQL}",
     "spring.datasource.username=${TEST_DB_USER:sa}",
     "spring.datasource.password=${TEST_DB_PASSWORD:}",
-    "DEMO_ADMIN_PASSWORD=devnet-smoke-admin"
+    "TIZORA_DEMO_ADMIN_USERNAME=admin",
+    "TIZORA_DEMO_ADMIN_PASSWORD=devnet-smoke-admin",
+    "TIZORA_DEMO_CAMPAIGN_ID=22222222-2222-4222-8222-222222222222",
+    "TIZORA_PROGRAM_ID="
 })
 class DevnetPublicationTests {
     private static final String DEPLOY_SIGNATURE =

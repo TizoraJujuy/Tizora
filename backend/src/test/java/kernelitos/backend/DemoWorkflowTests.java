@@ -7,6 +7,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -19,15 +21,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     "spring.datasource.url=${TEST_DB_URL:jdbc:h2:mem:tizora;MODE=PostgreSQL}",
     "spring.datasource.username=${TEST_DB_USER:sa}",
     "spring.datasource.password=${TEST_DB_PASSWORD:}",
-    "DEMO_ADMIN_PASSWORD=test-admin",
-    "DEMO_SCHOOL_PASSWORD=test-school",
+    "TIZORA_DEMO_ADMIN_USERNAME=demo-admin",
+    "TIZORA_DEMO_ADMIN_PASSWORD=test-admin",
+    "TIZORA_DEMO_SCHOOL_USERNAME=demo-school",
+    "TIZORA_DEMO_SCHOOL_PASSWORD=test-school",
+    "TIZORA_DEMO_CAMPAIGN_ID=22222222-2222-4222-8222-222222222222",
+    "TIZORA_CORS_ALLOWED_ORIGIN=https://frontend.example",
+    "DEMO_RECEIPT_REFS=DEMO-001",
     "SOLANA_IDL_PATH="
 })
 @AutoConfigureMockMvc
 class DemoWorkflowTests {
     private static final String PATH = "/api/v1/campaigns/" + DemoSeed.CAMPAIGN_ID;
-    private static final String ADMIN = "Basic YWRtaW46dGVzdC1hZG1pbg==";
-    private static final String SCHOOL = "Basic c2Nob29sOnRlc3Qtc2Nob29s";
+    private static final String ADMIN = basic("demo-admin:test-admin");
+    private static final String SCHOOL = basic("demo-school:test-school");
     private static final String DONATION = """
         {"fiatCurrency":"USD","netUsdMinor":"5000","acceptedTotalMinor":"5350"}
         """;
@@ -44,6 +51,11 @@ class DemoWorkflowTests {
     void campaignMovesFromSeedToReportWithStableBytes() throws Exception {
         seed.run(null);
         assertThat(liveHttp.getForEntity("/api/v1/health", String.class).getBody()).isEqualTo("{\"status\":\"UP\"}");
+        http.perform(options(PATH + "/expenses").header("Origin", "https://frontend.example")
+            .header("Access-Control-Request-Method", "POST")
+            .header("Access-Control-Request-Headers", "Authorization, Content-Type"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Access-Control-Allow-Origin", "https://frontend.example"));
         http.perform(get("/api/v1/campaigns")).andExpect(jsonPath("$.length()").value(1));
         http.perform(get(PATH)).andExpect(jsonPath("$.creditedMinor").value("45000"))
             .andExpect(jsonPath("$.status").value("OPEN"));
@@ -98,5 +110,9 @@ class DemoWorkflowTests {
     private int donate(String payload) throws Exception {
         return http.perform(post(PATH + "/donations").header("Idempotency-Key", "demo-flow")
             .contentType("application/json").content(payload)).andReturn().getResponse().getStatus();
+    }
+
+    private static String basic(String credentials) {
+        return "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
     }
 }

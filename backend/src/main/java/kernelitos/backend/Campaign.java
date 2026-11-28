@@ -27,7 +27,7 @@ class Campaign {
         this.id = id;
         this.school = school;
         this.title = "30 libros para una escuela rural";
-        this.description = "Campaña de demostración para entregar libros a una escuela ficticia de Jujuy.";
+        this.description = "Adquisición y entrega de 30 libros para una escuela rural de Jujuy. Escenario de evaluación con datos de ejemplo.";
         this.goalMinor = 50_000;
         this.status = Status.OPEN;
     }

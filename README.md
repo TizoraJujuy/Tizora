@@ -1,6 +1,6 @@
 # Tizora
 
-Tizora conecta donantes con escuelas rurales y permite seguir una campaña hasta una rendición verificable en Solana. El MVP usa una campaña ficticia, donaciones y comisiones simuladas, persistencia en PostgreSQL y publicación de una huella SHA-256 en Solana Devnet.
+Tizora permite seguir el financiamiento, la compra y la entrega de materiales para escuelas rurales hasta una rendición pública verificable. El MVP usa un escenario de evaluación con aportes y comisiones simulados. Los registros se conservan en PostgreSQL y la huella SHA-256 de la rendición se publica en Solana Devnet.
 
 ## Monorepo
 
@@ -9,13 +9,13 @@ Tizora conecta donantes con escuelas rurales y permite seguir una campaña hasta
 | `app/` | Next.js, React, TypeScript y Tailwind | @dominox45 |
 | `backend/` | API Spring Boot, Maven Wrapper y PostgreSQL | @benitezmauricio |
 | `blockchain/` | Programa Anchor y cliente de publicación | @MaxDZ-10 |
-| `docs/` | Especificación, contratos y demo | Equipo |
+| `docs/` | Especificación, contratos y criterios de evaluación | Equipo |
 
 ## Arranque y validación
 
-Los contratos de implementación están en `docs/`. La base de `app/` y `backend/` ya está en `main`. Los comandos describen el arranque esperado tras implementar las issues correspondientes. El POM actual usa Java 25 y Spring Boot 4.2.0. La issue de compatibilidad prepara JDK 17 y Spring Boot 3.5.x.
+Los contratos de implementación están en `docs/`. El backend usa Java 17, Spring Boot 3.5.16 y PostgreSQL. El [README del backend](backend/README.md) incluye el arranque, la validación por API y la prueba de publicación en Devnet.
 
-1. Prepará PostgreSQL local con una base `tizora`. Configurá las variables del backend en el entorno usando [el ejemplo](.env.example) y credenciales de demo propias.
+1. Prepará PostgreSQL local con una base `tizora`. Configurá las variables del backend con [el archivo de ejemplo](.env.example) y credenciales propias para administración y escuela.
 2. Con JDK 17, corré `cd backend && ./mvnw test && ./mvnw spring-boot:run`. Comprobá `http://localhost:8080/api/v1/health`.
 3. En otra terminal, poné las variables públicas en `app/.env.local`. Corré `cd app && npm ci && npm run dev`. Abrí `http://localhost:3000`. Validá con `npm run lint` y `npm run build`.
 4. Para compilar Anchor y ejecutar las pruebas locales, seguí el [README de blockchain](blockchain/README.md). El despliegue y la firma Devnet se documentan en el PR de publicación.
@@ -25,7 +25,7 @@ Los contratos de implementación están en `docs/`. La base de `app/` y `backend
 - [Especificación del MVP](docs/especificacion-mvp.md)
 - [Arquitectura y coordinación](docs/architecture.md)
 - [Contrato REST](docs/api-contract.md) · [Datos](docs/data-contract.md) · [Solana](docs/blockchain-contract.md)
-- [Guion de demo y aceptación](docs/demo.md)
+- [Escenario y criterios de aceptación](docs/demo.md)
 - [Issues del monorepo](https://github.com/TizoraJujuy/Tizora/issues)
 
-Cada issue se desarrolla en su rama y se integra por PR, con comprobaciones documentadas por su responsable. El demo distingue los aportes simulados de la publicación real en Devnet. Una huella coincidente demuestra la integridad de los bytes publicados por la autoridad.
+La [evidencia en Devnet](docs/blockchain-contract.md#prueba-en-devnet) incluye la transacción confirmada y los datos necesarios para verificar la integridad del archivo publicado.

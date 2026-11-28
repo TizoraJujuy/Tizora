@@ -36,14 +36,20 @@ class ApiSecurity {
 
     @Bean
     UserDetailsService demoUsers(PasswordEncoder passwords,
-        @Value("${DEMO_ADMIN_PASSWORD:}") String adminPassword,
-        @Value("${DEMO_SCHOOL_PASSWORD:}") String schoolPassword) {
+        @Value("${TIZORA_DEMO_ADMIN_USERNAME:admin}") String adminUsername,
+        @Value("${TIZORA_DEMO_ADMIN_PASSWORD:${DEMO_ADMIN_PASSWORD:}}") String adminPassword,
+        @Value("${TIZORA_DEMO_SCHOOL_USERNAME:school}") String schoolUsername,
+        @Value("${TIZORA_DEMO_SCHOOL_PASSWORD:${DEMO_SCHOOL_PASSWORD:}}") String schoolPassword) {
         Map<String, UserDetails> users = new HashMap<>();
         if (!adminPassword.isBlank()) {
-            users.put("admin", User.withUsername("admin").password(passwords.encode(adminPassword)).roles("ADMIN").build());
+            users.put(adminUsername, User.withUsername(adminUsername)
+                .password(passwords.encode(adminPassword)).roles("ADMIN").build());
         }
         if (!schoolPassword.isBlank()) {
-            users.put("school", new SchoolUser("school", passwords.encode(schoolPassword), DemoSeed.SCHOOL_ID));
+            if (users.containsKey(schoolUsername)) {
+                throw new IllegalArgumentException("ADMIN y SCHOOL necesitan nombres de usuario distintos");
+            }
+            users.put(schoolUsername, new SchoolUser(schoolUsername, passwords.encode(schoolPassword), DemoSeed.SCHOOL_ID));
         }
         return username -> {
             UserDetails user = users.get(username);
@@ -59,7 +65,7 @@ class ApiSecurity {
 
     @Bean
     SecurityFilterChain apiFilterChain(HttpSecurity http, ObjectMapper json,
-        @Value("${FRONTEND_ORIGIN:http://localhost:3000}") String origin) throws Exception {
+        @Value("${TIZORA_CORS_ALLOWED_ORIGIN:${FRONTEND_ORIGIN:http://localhost:3000}}") String origin) throws Exception {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(List.of(origin));
         cors.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));

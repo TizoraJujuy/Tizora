@@ -5,10 +5,13 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.ConnectionCallback;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -20,16 +23,25 @@ import java.util.HashMap;
 @RequestMapping("/api/v1")
 class CampaignController {
     private final CampaignService service;
+    private final JdbcTemplate database;
     private final Map<String, Integer> donationRequests = new HashMap<>();
     private long donationWindow;
 
-    CampaignController(CampaignService service) {
+    CampaignController(CampaignService service, JdbcTemplate database) {
         this.service = service;
+        this.database = database;
     }
 
     @GetMapping("/health")
     Map<String, String> health() {
-        return Map.of("status", "UP");
+        try {
+            if (Boolean.TRUE.equals(database.execute((ConnectionCallback<Boolean>) connection -> connection.isValid(2)))) {
+                return Map.of("status", "UP");
+            }
+        } catch (DataAccessException unavailable) {
+            // Return the same limited response for an invalid connection and an unavailable pool.
+        }
+        throw ApiError.error(HttpStatus.SERVICE_UNAVAILABLE, "DATABASE_UNAVAILABLE", "PostgreSQL no está disponible");
     }
 
     @GetMapping("/campaigns")
