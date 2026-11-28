@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { WalletProvider } from "@/shared/providers/WalletProvider";
 import { Navbar } from "@/shared/components/Navbar";
-import { APP_NAME } from "@/shared/lib/constants";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,9 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: `${APP_NAME} | Solana dApp Template`,
-  description:
-    "Plantilla base Next.js 15 + Solana Wallet Adapter + Anchor + Tailwind CSS para hackathons.",
+  title: "Tizora | Campañas para escuelas",
+  description: "Conocé las campañas para escuelas y seguí su progreso.",
 };
 
 export default function RootLayout({

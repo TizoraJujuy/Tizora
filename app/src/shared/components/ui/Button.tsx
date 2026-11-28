@@ -16,7 +16,7 @@ const variantClasses: Record<Variant, string> = {
   outline:
     "border border-border bg-transparent text-foreground hover:bg-muted",
   destructive:
-    "bg-destructive text-white hover:opacity-90",
+    "bg-destructive text-destructive-foreground hover:opacity-90",
 };
 
 export function Button({
