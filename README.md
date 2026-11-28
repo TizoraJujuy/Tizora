@@ -18,7 +18,7 @@ Los contratos de implementación están en `docs/`. La base de `app/` y `backend
 1. Prepará PostgreSQL local con una base `tizora`. Configurá las variables del backend en el entorno usando [el ejemplo](.env.example) y credenciales de demo propias.
 2. Con JDK 17, corré `cd backend && ./mvnw test && ./mvnw spring-boot:run`. Comprobá `http://localhost:8080/api/v1/health`.
 3. En otra terminal, poné las variables públicas en `app/.env.local`. Corré `cd app && npm ci && npm run dev`. Abrí `http://localhost:3000`. Validá con `npm run lint` y `npm run build`.
-4. Con el workspace Anchor implementado, corré `cd blockchain && anchor build && anchor test` para validar localmente. El despliegue y firma Devnet se documentan en el PR de publicación.
+4. Para compilar Anchor y ejecutar las pruebas locales, seguí el [README de blockchain](blockchain/README.md). El despliegue y la firma Devnet se documentan en el PR de publicación.
 
 ## Trabajo y entrega
 
