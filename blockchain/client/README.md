@@ -13,9 +13,9 @@ Después de desplegar el programa y versionar el IDL de Devnet, exportá `TIZORA
 
 ```sh
 npm run registry -- initialize
-npm run registry -- publish UUID VERSION /ruta/a/rendicion.json
+npm run registry -- publish fd344dca-7982-4377-a192-74768599ac92 1 fixtures/devnet-report-v1.json
 ```
 
-Usá el archivo exacto que devuelve Spring Boot. El comando calcula SHA-256 sobre sus bytes y devuelve hash, dirección de cuenta, firma y enlace a Explorer. Un reintento con los mismos bytes comprueba la cuenta y busca la firma de la publicación original. Si los bytes difieren, informa el conflicto.
+El ejemplo usa una rendición ficticia distinta de la campaña seed. Para la demo integrada, usá el archivo exacto que devuelve Spring Boot. El comando calcula SHA-256 sobre sus bytes y devuelve hash, dirección de cuenta, firma y enlace a Explorer. Un reintento con los mismos bytes comprueba la cuenta y busca la firma de la publicación original. Si los bytes difieren, informa el conflicto.
 
 Para una prueba con el programa SBF en `solana-test-validator`, iniciar el validador en `127.0.0.1:8899` con `--upgradeable-program` y una autoridad local de prueba. Ejecutar los mismos comandos con `TIZORA_LOCAL_TEST=1` y la clave de esa autoridad.

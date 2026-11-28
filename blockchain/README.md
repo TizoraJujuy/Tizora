@@ -11,7 +11,7 @@ anchor build --ignore-keys
 anchor test --skip-build --skip-deploy --skip-local-validator
 ```
 
-La compilación genera el SBF y el IDL. Las pruebas cargan el SBF en LiteSVM, crean firmantes locales en memoria y no necesitan RPC ni SOL de prueba. El program ID actual identifica el programa local. El despliegue Devnet fijará la identidad definitiva y regenerará el IDL.
+La compilación genera el SBF y el IDL. Las pruebas cargan el SBF en LiteSVM, crean firmantes locales en memoria y no necesitan RPC ni SOL de prueba. La configuración usa el mismo program ID para la prueba local y para Devnet.
 
 ## IDL
 
