@@ -41,4 +41,8 @@
 
 - En Edge con Spring Boot y PostgreSQL se comprobó la campaña inicial de USD 450 de USD 500, el total de USD 53,50 y un solo crédito al repetir la confirmación con la misma clave. La prueba usó [el commit del backend MVP](https://github.com/TizoraJujuy/Tizora/commit/b99ab69).
 - Se comprobaron los rechazos 401 y 403 sin avance de campaña, la compra, la entrega y la coincidencia entre el SHA-256 del JSON descargado y el hash de la rendición pendiente.
-- Con respuestas RPC de prueba, el navegador obtuvo `VERIFIED`, `MISMATCH`, `NOT_FOUND` y `RPC_ERROR`. El ensayo integral requiere repetir la verificación con una publicación real de Devnet.
+- Con respuestas RPC de prueba, el navegador obtuvo `VERIFIED`, `MISMATCH`, `NOT_FOUND` y `RPC_ERROR`.
+- En Edge se consultó el RPC real de Devnet y se obtuvo `VERIFIED` para los bytes originales de una rendición publicada de prueba y `MISMATCH` para su copia alterada. La publicación de prueba corresponde a la campaña `fd344dca-7982-4377-a192-74768599ac92`. El ensayo integrado sigue esperando la publicación de la campaña seed. [Transacción en Explorer](https://explorer.solana.com/tx/39Ao8g9Wd8ftsd75ZAmZgmLf1S7Sym1TPDHTubAyhDh2uTQedbo9tUSSxECYi1o8WFLSLSadHH5gNH1FU47Ns2SV?cluster=devnet)
+  - Programa `E2jfDjosk1FqatTprQU13Soj3yT5yfEXqS28g22mNmGo`
+  - PDA `7EL111V5Bui4dZgU4dtCMTn4QwtCqEBCWoykWcuo3fwp`
+  - SHA-256 `86ec31a6b66ac9732eccafcff1331ca2a5097636d0afaca04daa9cab8c0d2b81`
