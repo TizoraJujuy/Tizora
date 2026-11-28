@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 const apiError = z.object({ code: z.string() });
+const apiTimeoutMs = 90_000;
 
 export class ApiError extends Error {
   constructor(public readonly status: number, public readonly code?: string) {
@@ -22,13 +23,16 @@ export async function requestApi(path: string, options: RequestInit = {}) {
     }
   }
 
+  const timeoutSignal = AbortSignal.timeout(apiTimeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
+
   const response = await fetch(`${baseUrl}${path}`, {
     ...options,
     headers,
     cache: "no-store",
     credentials: "omit",
     redirect: "error",
-    signal: AbortSignal.timeout(8000),
+    signal,
   });
   if (!response.ok) {
     const error = apiError.safeParse(await response.json().catch(() => null));

@@ -14,6 +14,8 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const maxDuration = 120;
+
 export const metadata: Metadata = {
   title: "Tizora | Campañas para escuelas",
   description: "Conocé las campañas para escuelas y seguí su progreso.",
