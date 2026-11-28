@@ -28,4 +28,4 @@ Los contratos de implementación están en `docs/`. La base de `app/` y `backend
 - [Guion de demo y aceptación](docs/demo.md)
 - [Issues del monorepo](https://github.com/TizoraJujuy/Tizora/issues)
 
-Cada issue se desarrolla en una rama con PR revisado. El demo distingue los aportes simulados de la publicación real en Devnet. Una huella coincidente demuestra la integridad de los bytes publicados por la autoridad.
+Cada issue se desarrolla en su rama y se integra por PR, con comprobaciones documentadas por su responsable. El demo distingue los aportes simulados de la publicación real en Devnet. Una huella coincidente demuestra la integridad de los bytes publicados por la autoridad.
