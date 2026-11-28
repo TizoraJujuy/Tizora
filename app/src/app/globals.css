@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+:root {
+  --color-background: 0 0% 100%;
+  --color-foreground: 240 10% 3.9%;
+  --color-primary: 262 83% 58%;
+  --color-primary-foreground: 0 0% 100%;
+  --color-secondary: 240 4.8% 95.9%;
+  --color-secondary-foreground: 240 5.9% 10%;
+  --color-accent: 173 80% 40%;
+  --color-accent-foreground: 0 0% 100%;
+  --color-muted: 240 4.8% 95.9%;
+  --color-muted-foreground: 240 3.8% 46.1%;
+  --color-border: 240 5.9% 90%;
+  --color-destructive: 0 84% 60%;
+  --color-success: 142 71% 45%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background: 240 10% 3.9%;
+    --color-foreground: 0 0% 98%;
+    --color-primary: 262 83% 68%;
+    --color-primary-foreground: 0 0% 100%;
+    --color-secondary: 240 3.7% 15.9%;
+    --color-secondary-foreground: 0 0% 98%;
+    --color-accent: 173 80% 50%;
+    --color-accent-foreground: 240 10% 3.9%;
+    --color-muted: 240 3.7% 15.9%;
+    --color-muted-foreground: 240 5% 64.9%;
+    --color-border: 240 3.7% 15.9%;
+    --color-destructive: 0 62% 50%;
+    --color-success: 142 71% 55%;
+  }
+}
+
+.dark {
+  --color-background: 240 10% 3.9%;
+  --color-foreground: 0 0% 98%;
+  --color-primary: 262 83% 68%;
+  --color-primary-foreground: 0 0% 100%;
+  --color-secondary: 240 3.7% 15.9%;
+  --color-secondary-foreground: 0 0% 98%;
+  --color-accent: 173 80% 50%;
+  --color-accent-foreground: 240 10% 3.9%;
+  --color-muted: 240 3.7% 15.9%;
+  --color-muted-foreground: 240 5% 64.9%;
+  --color-border: 240 3.7% 15.9%;
+  --color-destructive: 0 62% 50%;
+  --color-success: 142 71% 55%;
+}
+
+@theme inline {
+  --color-background: hsl(var(--color-background));
+  --color-foreground: hsl(var(--color-foreground));
+  --color-primary: hsl(var(--color-primary));
+  --color-primary-foreground: hsl(var(--color-primary-foreground));
+  --color-secondary: hsl(var(--color-secondary));
+  --color-secondary-foreground: hsl(var(--color-secondary-foreground));
+  --color-accent: hsl(var(--color-accent));
+  --color-accent-foreground: hsl(var(--color-accent-foreground));
+  --color-muted: hsl(var(--color-muted));
+  --color-muted-foreground: hsl(var(--color-muted-foreground));
+  --color-border: hsl(var(--color-border));
+  --color-destructive: hsl(var(--color-destructive));
+  --color-success: hsl(var(--color-success));
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}

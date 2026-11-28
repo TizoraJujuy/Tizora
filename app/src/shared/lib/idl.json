@@ -1,0 +1,12 @@
+{
+  "address": "11111111111111111111111111111111",
+  "metadata": {
+    "name": "template_program",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Reemplazá este archivo con tu ./target/idl/<programa>.json generado por Anchor"
+  },
+  "instructions": [],
+  "accounts": [],
+  "types": []
+}
