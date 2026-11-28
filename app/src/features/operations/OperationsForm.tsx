@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CampaignProgress } from "@/shared/components/CampaignProgress";
 import { CampaignTimeline } from "@/shared/components/CampaignTimeline";
 import { Button } from "@/shared/components/ui/Button";
@@ -31,7 +31,10 @@ export function OperationsForm({ initialCampaign }: { initialCampaign: CampaignD
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
   const inFlight = useRef(false);
+
+  useEffect(() => setReady(true), []);
 
   const admin = role === "ADMIN";
   const purchase = admin && campaign.status === "FUNDED";
@@ -80,7 +83,7 @@ export function OperationsForm({ initialCampaign }: { initialCampaign: CampaignD
           link.download = `rendicion-${campaign.id}-v${pending.version}.json`;
           link.click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
-          setMessage("Se descargó el archivo original de la rendición.");
+          setMessage("Se inició la descarga del archivo original de la rendición.");
         } else {
           const published = await confirmPublication(campaign.id, pending.version, credentials, signature);
           setReport(published);
@@ -134,7 +137,7 @@ export function OperationsForm({ initialCampaign }: { initialCampaign: CampaignD
         </label>
         {(purchase || delivery || generate || pending) ? (
           <form key={role} autoComplete="off" onSubmit={handleOperation} className="mt-4 space-y-4">
-            <fieldset disabled={busy} className="space-y-4">
+            <fieldset disabled={busy || !ready} className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-sm">Usuario<input className={fieldClass} name="username" autoComplete="off" required /></label>
                 <label className="text-sm">Contraseña<input className={fieldClass} name="password" type="password" autoComplete="off" required /></label>
