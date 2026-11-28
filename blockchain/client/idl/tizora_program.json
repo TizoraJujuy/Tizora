@@ -1,5 +1,5 @@
 {
-  "address": "3pEehWHMmqWmBN7reqXBHMDRFHhifegq4tjs3osHUkMm",
+  "address": "E2jfDjosk1FqatTprQU13Soj3yT5yfEXqS28g22mNmGo",
   "metadata": {
     "name": "tizora_program",
     "version": "0.1.0",
@@ -27,7 +27,7 @@
         },
         {
           "name": "program",
-          "address": "3pEehWHMmqWmBN7reqXBHMDRFHhifegq4tjs3osHUkMm"
+          "address": "E2jfDjosk1FqatTprQU13Soj3yT5yfEXqS28g22mNmGo"
         },
         {
           "name": "program_data"

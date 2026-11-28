@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-declare_id!("3pEehWHMmqWmBN7reqXBHMDRFHhifegq4tjs3osHUkMm");
+declare_id!("E2jfDjosk1FqatTprQU13Soj3yT5yfEXqS28g22mNmGo");
 
 #[program]
 pub mod tizora_program {

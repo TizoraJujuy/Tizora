@@ -5,7 +5,7 @@
  * IDL can be found at `target/idl/tizora_program.json`.
  */
 export type TizoraProgram = {
-  "address": "3pEehWHMmqWmBN7reqXBHMDRFHhifegq4tjs3osHUkMm",
+  "address": "E2jfDjosk1FqatTprQU13Soj3yT5yfEXqS28g22mNmGo",
   "metadata": {
     "name": "tizoraProgram",
     "version": "0.1.0",
@@ -33,7 +33,7 @@ export type TizoraProgram = {
         },
         {
           "name": "program",
-          "address": "3pEehWHMmqWmBN7reqXBHMDRFHhifegq4tjs3osHUkMm"
+          "address": "E2jfDjosk1FqatTprQU13Soj3yT5yfEXqS28g22mNmGo"
         },
         {
           "name": "programData"

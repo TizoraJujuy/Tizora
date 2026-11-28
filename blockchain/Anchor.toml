@@ -9,7 +9,10 @@ package_manager = "npm"
 resolution = true
 
 [programs.localnet]
-tizora_program = "3pEehWHMmqWmBN7reqXBHMDRFHhifegq4tjs3osHUkMm"
+tizora_program = "E2jfDjosk1FqatTprQU13Soj3yT5yfEXqS28g22mNmGo"
+
+[programs.devnet]
+tizora_program = "E2jfDjosk1FqatTprQU13Soj3yT5yfEXqS28g22mNmGo"
 
 [provider]
 cluster = "Localnet"

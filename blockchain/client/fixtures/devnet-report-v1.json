@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "fd344dca-7982-4377-a192-74768599ac92",
+  "version": 1,
+  "currency": "USD",
+  "goalMinor": "50000",
+  "creditedMinor": "50000",
+  "expenses": [
+    {
+      "description": "Lote ficticio de 30 libros",
+      "amountUsdMinor": "50000",
+      "receiptRef": "demo-devnet-libros"
+    }
+  ],
+  "deliveryConfirmedAt": "2026-11-28T15:00:00Z"
+}
