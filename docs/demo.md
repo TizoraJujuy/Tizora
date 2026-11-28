@@ -49,6 +49,23 @@
 - [ ] Si el portal lo requiere, grabar y abrir el video desde una sesión limpia. Mantener contraseñas y claves fuera de la captura.
 - [ ] Producto confirma el envío con el equipo y registra hora, enlace o recibo que devuelve el portal.
 
+## Descripción para la entrega
+
+Tizora permite seguir una campaña de una escuela rural desde el aporte hasta la entrega. La demo muestra el desglose de un aporte simulado, registra la compra y la entrega por rol y publica el SHA-256 de la rendición en Solana Devnet. El verificador público comprueba si un archivo coincide con los bytes de la rendición registrada.
+
+El track inscrito y los campos de envío se confirman en la cuenta del equipo. [Preguntas frecuentes de Dev3pack](https://hack.dev3pack.xyz/faq) · [Portal de entrega](https://app.dev3pack.xyz/hackathon/submit)
+
+## Ensayo técnico del 28 de noviembre
+
+El ensayo local se ejecutó entre las 13:10 y las 13:11 ART con perfiles limpios de Edge, Next.js, Spring Boot y una base PostgreSQL 17 nueva. La prueba de integración del backend terminó con un caso aprobado y sin fallos. [Commit del backend ensayado](https://github.com/TizoraJujuy/Tizora/commit/4bc4cc52a43f8a941fb36fc3fc669997655f4d03)
+
+| Tramo ensayado | Resultado |
+| --- | --- |
+| Campaña seed | USD 450 → USD 500, total simulado de USD 53,50 y un solo crédito al reintentar. Se comprobaron compra, entrega, rechazos 401/403, descarga y SHA-256 con la rendición en `PENDING_CHAIN`. |
+| Rendición de prueba publicada | Spring Boot confirmó la firma en Devnet, expuso los bytes exactos por la API y devolvió los mismos metadatos al reintentar. Edge descargó el original desde Spring Boot y obtuvo `VERIFIED`. La copia local alterada devolvió `MISMATCH`. |
+
+Para el ensayo de entrega falta unir ambos tramos en la campaña seed del despliegue final, con Producto al mando. Registrar el enlace desplegado, la firma de esa campaña, la evidencia de grabación si corresponde y el recibo del portal. [Integración #18](https://github.com/TizoraJujuy/Tizora/issues/18)
+
 ## Validación técnica local
 
 - En Edge con Spring Boot y PostgreSQL se comprobó la campaña inicial de USD 450 de USD 500, el total de USD 53,50 y un solo crédito al repetir la confirmación con la misma clave. La prueba usó [el commit del backend MVP](https://github.com/TizoraJujuy/Tizora/commit/b99ab69).
