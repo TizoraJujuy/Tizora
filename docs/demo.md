@@ -36,3 +36,9 @@
 - [ ] Ensayar el guion completo con Producto al mando y registrar fecha, duración, participantes y cualquier paso que haya fallado.
 - [ ] Si el portal lo requiere, grabar y abrir el video desde una sesión limpia. Mantener contraseñas y claves fuera de la captura.
 - [ ] Producto confirma el envío con el equipo y registra hora, enlace o recibo que devuelve el portal.
+
+## Validación técnica local
+
+- En Edge con Spring Boot y PostgreSQL se comprobó la campaña inicial de USD 450 de USD 500, el total de USD 53,50 y un solo crédito al repetir la confirmación con la misma clave. La prueba usó [el commit del backend MVP](https://github.com/TizoraJujuy/Tizora/commit/b99ab69).
+- Se comprobaron los rechazos 401 y 403 sin avance de campaña, la compra, la entrega y la coincidencia entre el SHA-256 del JSON descargado y el hash de la rendición pendiente.
+- Con respuestas RPC de prueba, el navegador obtuvo `VERIFIED`, `MISMATCH`, `NOT_FOUND` y `RPC_ERROR`. El ensayo integral requiere repetir la verificación con una publicación real de Devnet.
