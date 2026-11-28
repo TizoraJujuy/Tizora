@@ -14,7 +14,7 @@ const campaignSummary = z.object({
   demo: z.boolean(),
 });
 
-const campaignDetail = campaignSummary.extend({
+export const campaignDetail = campaignSummary.extend({
   description: z.string(),
   timeline: z.array(z.object({
     type: z.enum(["OPENED", "FUNDED", "PURCHASED", "DELIVERED", "REPORTED"]),
@@ -23,6 +23,7 @@ const campaignDetail = campaignSummary.extend({
 });
 
 export type CampaignSummary = z.infer<typeof campaignSummary>;
+export type CampaignDetail = z.infer<typeof campaignDetail>;
 
 export const campaignStatusLabels = {
   OPEN: "Campaña abierta",

@@ -3,13 +3,9 @@ import { notFound } from "next/navigation";
 import { DonationForm } from "@/features/donations/DonationForm";
 import { CampaignLoadError } from "@/shared/components/CampaignLoadError";
 import { CampaignProgress } from "@/shared/components/CampaignProgress";
+import { CampaignTimeline } from "@/shared/components/CampaignTimeline";
 import { Card } from "@/shared/components/ui/Card";
-import { campaignStatusLabels, getCampaign } from "@/shared/lib/campaigns";
-
-const dateFormatter = new Intl.DateTimeFormat("es-AR", {
-  dateStyle: "long",
-  timeZone: "America/Argentina/Jujuy",
-});
+import { getCampaign } from "@/shared/lib/campaigns";
 
 export default async function CampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -36,22 +32,12 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
           remainingMinor={String(BigInt(campaign.goalMinor) - BigInt(campaign.creditedMinor))}
         />
       )}
-      <Card title="Línea de tiempo">
-        {campaign.timeline.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Todavía no hay novedades.</p>
-        ) : (
-          <ol className="space-y-4 border-s border-border ps-4">
-            {campaign.timeline.map(({ type, at }) => (
-              <li key={`${type}-${at}`}>
-                <p className="font-medium">{type === "OPENED" ? "Apertura de la campaña" : campaignStatusLabels[type]}</p>
-                <time dateTime={at} className="text-sm text-muted-foreground">
-                  {dateFormatter.format(new Date(at))}
-                </time>
-              </li>
-            ))}
-          </ol>
-        )}
-      </Card>
+      <CampaignTimeline timeline={campaign.timeline} />
+      {campaign.demo && (
+        <Link href={`/campaigns/${campaign.id}/operations`} className="text-sm font-medium text-primary hover:underline">
+          Operaciones de la demo
+        </Link>
+      )}
     </article>
   );
 }
