@@ -4,6 +4,8 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/tizora
     username: tizora
+    hikari:
+      connection-timeout: 3000
   jpa:
     open-in-view: false
     hibernate:
