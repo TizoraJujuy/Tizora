@@ -23,10 +23,13 @@
 
 1. Configurar Spring Boot con `SOLANA_IDL_PATH` apuntando al IDL de `blockchain/client/idl/` y con `TIZORA_PROGRAM_ID` igual a su dirección Devnet. Configurar el frontend con la URL de Spring Boot en `NEXT_PUBLIC_API_BASE_URL` y el mismo programa en `NEXT_PUBLIC_TIZORA_PROGRAM_ID`. [Configuración del backend](https://github.com/TizoraJujuy/Tizora/pull/27) · [Prueba de Devnet](blockchain-contract.md#prueba-en-devnet)
 2. En el entorno que se va a presentar, abrir **Operaciones de la demo**, generar la rendición y descargar el JSON original. Comprobar su SHA-256 contra el que muestra la pantalla. Ese archivo corresponde a la base de datos de ese entorno.
-3. La persona autorizada publica esos mismos bytes desde `blockchain/client/` con el cliente local de Devnet. Usar el ID de campaña y la versión que devolvió Spring Boot. [Cliente de publicación](../blockchain/client/README.md#solana-devnet)
+3. La persona autorizada publica esos mismos bytes desde `blockchain/client/` con el cliente local de Devnet. Indicá la ruta del JSON descargado del entorno del ensayo. El comando lee `campaignId` y `version` de ese archivo. [Cliente de publicación](../blockchain/client/README.md#solana-devnet)
 
    ```sh
-   npm run registry -- publish 22222222-2222-4222-8222-222222222222 1 /ruta/al/JSON-descargado
+   REPORT_JSON="/ruta/a/la/rendicion.json"
+   CAMPAIGN_ID=$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).campaignId' "$REPORT_JSON")
+   REPORT_VERSION=$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).version' "$REPORT_JSON")
+   npm run registry -- publish "$CAMPAIGN_ID" "$REPORT_VERSION" "$REPORT_JSON"
    ```
 
 4. Pegar la firma devuelta en **Confirmar publicación**. En navegador limpio, abrir la campaña y comprobar en su verificador el original, una copia alterada y el enlace de Explorer.
