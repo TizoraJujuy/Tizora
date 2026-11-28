@@ -18,7 +18,7 @@ export function getProgramPublicKey(): PublicKey | null {
   }
 }
 
-export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Mi dApp Solana";
+export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Tizora";
 export const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
