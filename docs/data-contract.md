@@ -1,0 +1,21 @@
+# Contrato de datos PostgreSQL
+
+Mantener persistencia en `backend/` con JPA. IDs UUID, FKs explícitas y fechas `timestamptz`. Importes persistidos como enteros en unidades menores, tasas con precisión decimal y cálculos en BigDecimal.
+
+| Tabla | Campos mínimos y restricciones |
+| --- | --- |
+| `schools` | `id`, `name`, `region`, `verification_status`. Usar una escuela ficticia. |
+| `users` | `id`, `role` (DONOR, SCHOOL, ADMIN), `school_id` opcional. Configurar credenciales demo por variables y vincular SCHOOL a su institución. |
+| `campaigns` | `id`, `school_id`, `title`, `description`, `goal_minor` positivo, `currency` USD, `status`, `created_at`, `funded_at`, `delivery_confirmed_at/by`. |
+| `donations` | `id`, `campaign_id`, `donor_id` opcional, `fiat_currency`, `fiat_amount_minor` total, `net_usd_minor`, `platform_fee_minor`, `processing_fee_minor`, `quote_rate`, `status`, `mode`, `idempotency_key`, datos normalizados y resultado necesarios para replay, `created_at`. UNIQUE (campaign_id, idempotency_key). La firma de liquidación, si se habilita, es única. |
+| `expenses` | `id`, `campaign_id`, `description`, `amount_usd_minor` positivo, `receipt_ref`, `created_at`. P0 registra una compra por campaña. |
+| `impact_reports` | `id`, `campaign_id`, `version`, `document_bytes` como `bytea`, `hash_hex`, `pda`, `tx_signature`, `program_id`, `status`, `created_at`, `published_at`. UNIQUE (campaign_id, version). |
+
+## Estados y consistencia
+
+- Campaña: OPEN → FUNDED → PURCHASED → DELIVERED → REPORTED. El progreso suma aportes `CREDITED_DEMO`. Una campaña queda FUNDED al llegar exactamente a la meta. ADMIN registra solo una compra, hasta el neto acreditado. SCHOOL de la campaña confirma entrega. La confirmación de la rendición lleva a REPORTED.
+- Donación: CREATED → PAYMENT_SIMULATED → CREDITED_DEMO, o FAILED. Para P0 se confirma en la misma transacción. Serializar las escrituras de donación por campaña, comprobar idempotencia antes del límite restante y actualizar el estado atómicamente. La respuesta a una repetición conserva el resultado inicial.
+- Rendición: DRAFT → PENDING_CHAIN → PUBLISHED. Persistir el documento y el hash juntos antes de publicar. PENDING_CHAIN sigue recuperable ante un error RPC. La publicación actualiza firma, PDA y campaña en la misma transacción, previa verificación. La versión 1 es el flujo P0 y el esquema admite nuevas versiones inmutables.
+- Seed: una escuela, una campaña OPEN de 30 libros con meta `50000` y aportes acreditados por `45000`. Fijar IDs estables e implementar un seed repetible que preserve datos de la demo ya iniciada.
+
+Ver [REST](api-contract.md) para el formato de respuesta y [Solana](blockchain-contract.md) para los bytes publicados.

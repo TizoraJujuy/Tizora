@@ -1,0 +1,19 @@
+# Configuración local y material de firma
+.env*
+!.env.example
+*.pem
+*.key
+*-keypair.json
+**/keypairs/
+**/.wallets/
+
+# Dependencias, builds y salidas locales
+node_modules/
+.next/
+out/
+target/
+coverage/
+.vercel/
+*.log
+*.tsbuildinfo
+.DS_Store
