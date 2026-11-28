@@ -1,3 +1,10 @@
 spring:
   application:
     name: backend
+  datasource:
+    url: jdbc:postgresql://localhost:5432/tizora
+    username: tizora
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update

@@ -1,0 +1,124 @@
+package kernelitos.backend;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.HashMap;
+
+@RestController
+@RequestMapping("/api/v1")
+class CampaignController {
+    private final CampaignService service;
+    private final Map<String, Integer> donationRequests = new HashMap<>();
+    private long donationWindow;
+
+    CampaignController(CampaignService service) {
+        this.service = service;
+    }
+
+    @GetMapping("/health")
+    Map<String, String> health() {
+        return Map.of("status", "UP");
+    }
+
+    @GetMapping("/campaigns")
+    List<Map<String, Object>> campaigns() {
+        return service.list();
+    }
+
+    @GetMapping("/campaigns/{id}")
+    Map<String, Object> campaign(@PathVariable UUID id) {
+        return service.detail(id);
+    }
+
+    @PostMapping(path = "/campaigns/{id}/donations/quote", consumes = MediaType.APPLICATION_JSON_VALUE)
+    CampaignService.Quote quote(@PathVariable UUID id, @Valid @RequestBody QuoteRequest request,
+        HttpServletRequest http) {
+        limitDonations(http.getRemoteAddr());
+        return service.quote(id, request.fiatCurrency(), request.netUsdMinor());
+    }
+
+    @PostMapping(path = "/campaigns/{id}/donations", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<Map<String, Object>> donate(@PathVariable UUID id, @Valid @RequestBody DonationRequest request,
+        @RequestHeader(value = "Idempotency-Key", defaultValue = "") String key, HttpServletRequest http) {
+        limitDonations(http.getRemoteAddr());
+        if (!key.matches("[A-Za-z0-9._-]{1,100}")) {
+            throw ApiError.error(HttpStatus.BAD_REQUEST, "INVALID_KEY",
+                "Indicá una sola clave de idempotencia válida");
+        }
+        return response(service.donate(id, request.fiatCurrency(), request.netUsdMinor(), request.acceptedTotalMinor(), key));
+    }
+
+    @PostMapping(path = "/campaigns/{id}/expenses", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<Map<String, Object>> purchase(@PathVariable UUID id, @Valid @RequestBody ExpenseRequest request) {
+        return ResponseEntity.status(201).body(service.purchase(id, request.description(), request.amountUsdMinor(), request.receiptRef()));
+    }
+
+    @PostMapping("/campaigns/{id}/delivery")
+    Map<String, Object> deliver(@PathVariable UUID id, Authentication authentication) {
+        ApiSecurity.SchoolUser school = (ApiSecurity.SchoolUser) authentication.getPrincipal();
+        return service.deliver(id, school.schoolId, school.getUsername());
+    }
+
+    @PostMapping("/campaigns/{id}/reports")
+    ResponseEntity<Map<String, Object>> generate(@PathVariable UUID id) {
+        return response(service.generate(id));
+    }
+
+    @PostMapping(path = "/campaigns/{id}/reports/{v}/confirm", consumes = MediaType.APPLICATION_JSON_VALUE)
+    Map<String, Object> confirm(@PathVariable UUID id, @PathVariable int v, @Valid @RequestBody ConfirmRequest request) {
+        return service.confirm(id, v, request.signature());
+    }
+
+    @GetMapping("/campaigns/{id}/reports/{v}")
+    ResponseEntity<Map<String, Object>> report(@PathVariable UUID id, @PathVariable int v, Authentication auth) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(service.metadata(service.report(id, v, isAdmin(auth))));
+    }
+
+    @GetMapping("/campaigns/{id}/reports/{v}/document")
+    ResponseEntity<byte[]> document(@PathVariable UUID id, @PathVariable int v, Authentication auth) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .contentType(MediaType.parseMediaType("application/json; charset=utf-8"))
+            .body(service.report(id, v, isAdmin(auth)).documentBytes);
+    }
+
+    private boolean isAdmin(Authentication auth) {
+        return auth != null && auth.getAuthorities().stream().anyMatch(role -> role.getAuthority().equals("ROLE_ADMIN"));
+    }
+
+    private ResponseEntity<Map<String, Object>> response(CampaignService.WriteResult result) {
+        return ResponseEntity.status(result.created() ? 201 : 200).body(result.body());
+    }
+
+    private synchronized void limitDonations(String address) {
+        long minute = System.currentTimeMillis() / 60_000;
+        if (donationWindow != minute) {
+            donationRequests.clear();
+            donationWindow = minute;
+        }
+        int count = donationRequests.getOrDefault(address, 0);
+        if (count >= 60 || (count == 0 && donationRequests.size() >= 10_000)) {
+            throw ApiError.error(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", "Reintentá el aporte en un minuto");
+        }
+        donationRequests.put(address, count + 1);
+    }
+
+    record QuoteRequest(@NotBlank String fiatCurrency, @NotBlank String netUsdMinor) {}
+    record DonationRequest(@NotBlank String fiatCurrency, @NotBlank String netUsdMinor,
+                           @NotBlank String acceptedTotalMinor) {}
+    record ExpenseRequest(@NotBlank @Size(max = 200) String description, @NotBlank String amountUsdMinor,
+                          @NotBlank @Pattern(regexp = "DEMO-[A-Za-z0-9_-]{1,100}") String receiptRef) {}
+    record ConfirmRequest(@NotBlank @Pattern(regexp = "[1-9A-HJ-NP-Za-km-z]{64,88}") String signature) {}
+}
