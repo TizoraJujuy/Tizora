@@ -22,3 +22,14 @@ JSON público UTF-8 sin BOM, con `schemaVersion` = 1, `campaignId`, `version`, `
 3. El navegador obtiene bytes, valida la derivación y lee cuenta y registro en Devnet con el IDL. Devuelve VERIFIED si coinciden los bytes, MISMATCH si difiere el documento o la prueba disponible es incompatible, NOT_FOUND si falta la publicación o su cuenta y RPC_ERROR si falla la consulta. Permite probar un archivo local sin subirlo. Explorer usa `https://explorer.solana.com/tx/<signature>?cluster=devnet`.
 
 Mantener la clave local fuera del repositorio y usar SOL de prueba. La autoridad de actualización conserva capacidad para cambiar el programa. El hash permite verificar los bytes publicados por la autoridad Tizora.
+
+## Prueba en Devnet
+
+- Program ID `E2jfDjosk1FqatTprQU13Soj3yT5yfEXqS28g22mNmGo`
+- Registro `HE8vDhHtFTantr2F9M5JzhAo1Z6FWTKWY1XMUNqwiai6`
+- PDA de la rendición v1 `7EL111V5Bui4dZgU4dtCMTn4QwtCqEBCWoykWcuo3fwp`
+- SHA-256 `86ec31a6b66ac9732eccafcff1331ca2a5097636d0afaca04daa9cab8c0d2b81`
+- [Transacción de despliegue](https://explorer.solana.com/tx/4kQVEzDjXtnR15LC4d646aqb94kVsoBWKfR3XZxchWAHsutBTFU7KN3uji8sKEndHwniZF6mbHJS5WgQq3Tc3bgg?cluster=devnet)
+- [Publicación confirmada en Explorer](https://explorer.solana.com/tx/39Ao8g9Wd8ftsd75ZAmZgmLf1S7Sym1TPDHTubAyhDh2uTQedbo9tUSSxECYi1o8WFLSLSadHH5gNH1FU47Ns2SV?cluster=devnet)
+
+La [rendición sintética](../blockchain/client/fixtures/devnet-report-v1.json) usa un UUID distinto de la campaña seed. La [prueba descargada](../blockchain/client/fixtures/devnet-report-v1.proof.json) conserva los datos de la cuenta en base64 para que Java y TypeScript puedan verificar el mismo layout. Un reintento del cliente recuperó la misma firma.

@@ -1,0 +1,20 @@
+{
+  "cluster": "devnet",
+  "campaignId": "fd344dca-7982-4377-a192-74768599ac92",
+  "version": 1,
+  "hashHex": "86ec31a6b66ac9732eccafcff1331ca2a5097636d0afaca04daa9cab8c0d2b81",
+  "programId": "E2jfDjosk1FqatTprQU13Soj3yT5yfEXqS28g22mNmGo",
+  "pda": "7EL111V5Bui4dZgU4dtCMTn4QwtCqEBCWoykWcuo3fwp",
+  "signature": "39Ao8g9Wd8ftsd75ZAmZgmLf1S7Sym1TPDHTubAyhDh2uTQedbo9tUSSxECYi1o8WFLSLSadHH5gNH1FU47Ns2SV",
+  "explorer": "https://explorer.solana.com/tx/39Ao8g9Wd8ftsd75ZAmZgmLf1S7Sym1TPDHTubAyhDh2uTQedbo9tUSSxECYi1o8WFLSLSadHH5gNH1FU47Ns2SV?cluster=devnet",
+  "authority": "FEReqyVo6JTCGnjCD69mNf52R3uwzRuXKjvUPzizHr2L",
+  "registry": "HE8vDhHtFTantr2F9M5JzhAo1Z6FWTKWY1XMUNqwiai6",
+  "slot": 527279151,
+  "account": {
+    "owner": "E2jfDjosk1FqatTprQU13Soj3yT5yfEXqS28g22mNmGo",
+    "data": [
+      "6Pbl4/JpvgJS0K0r77fkqz8XQbVmy/en5WoaQD4SOaP0xIlQXvRxgAEAAACG7DGmtmrJcy7Mr8/xMxyipQl2NtCvrKBNqpyrjA0rgdN0CsoLUpWFvxnvq2blokQSotyts9i1cUGgjzy9JkYhVPkKawAAAAD9",
+      "base64"
+    ]
+  }
+}
