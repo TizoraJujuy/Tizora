@@ -138,7 +138,7 @@ Modelo mínimo de PostgreSQL. Usar UUID para identificadores; timestamps UTC (IS
 ---
 
 ## 07. Contrato REST y comunicación
-Rutas propuestas bajo /api/v1. Antes de programar, los tres acuerdan estos nombres y los ejemplos en docs/api-contract.md. Los cambios de contrato requieren revisión cruzada, no adaptación unilateral. Spring Boot usa puerto local 8080, Next.js 3000 (si libres). CORS solo para los orígenes de la demo, no comodín con credenciales.
+Rutas propuestas bajo /api/v1. Antes de programar, los tres acuerdan estos nombres y los ejemplos en docs/api-contract.md. Los cambios de contrato se coordinan con los frentes afectados. Spring Boot usa puerto local 8080, Next.js 3000 (si libres). CORS solo para los orígenes de la demo, no comodín con credenciales.
 
 | Método y ruta | Resultado esperado |
 | --- | --- |
@@ -197,7 +197,7 @@ Recomendación: blockchain/client/ con script TS para publicar; Spring Boot cons
 | D - Producto y demo (sin PC) | Validar mensaje, priorizar, hablar con mentor, ensayar pitch, dirigir QA presencial y verificar flujo con A/B/C. Sin asignar issues de código. |
 
 
-**Modo de trabajo.** Revisar los contratos API y blockchain antes de programar en paralelo. Cada integrante usa su clon y una rama por issue. Mantener main ejecutable con PR pequeños, pruebas y revisión de un compañero. Coordinar los cambios de raíz e interfaces compartidas. Evitar force push y preservar el trabajo de otros integrantes.
+**Modo de trabajo.** Revisar los contratos API y blockchain antes de programar en paralelo. Cada integrante usa su clon y una rama por issue. Mantener main ejecutable con PR pequeños y pruebas documentadas por su responsable. Coordinar los cambios de raíz e interfaces compartidas. Evitar force push y preservar el trabajo de otros integrantes.
 **Secuencia.** Confirmar track, permisos y contratos. Reutilizar los componentes existentes, desarrollar con DTO y fixtures en paralelo y compartir pronto el program ID y el IDL. Reservar el último 20% para integración, pruebas, despliegue y demo. La transferencia USDC pasa al camino crítico si el track la exige. Ver [coordinación y horario](architecture.md).
 ## 12. Acuerdos de trabajo
 Antes de editar, revisar AGENTS.md, la rama actual, los contratos del componente y la issue.
