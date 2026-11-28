@@ -19,6 +19,18 @@
 5. Publicar con el script firmado y enviar la firma al backend. Abrir la transacción real en Explorer con `cluster=devnet`. La rendición queda PUBLISHED después de la comprobación.
 6. Verificar el original desde la página pública y repetir con una copia alterada. Esperar VERIFIED y MISMATCH, respectivamente. Ejercitar también NOT_FOUND y RPC_ERROR sin simular éxito.
 
+## Publicación para el ensayo integrado
+
+1. Configurar Spring Boot con `SOLANA_IDL_PATH` apuntando al IDL de `blockchain/client/idl/` y con `TIZORA_PROGRAM_ID` igual a su dirección Devnet. Configurar el frontend con la URL de Spring Boot en `NEXT_PUBLIC_API_BASE_URL` y el mismo programa en `NEXT_PUBLIC_TIZORA_PROGRAM_ID`. [Configuración del backend](https://github.com/TizoraJujuy/Tizora/pull/27) · [Prueba de Devnet](blockchain-contract.md#prueba-en-devnet)
+2. En el entorno que se va a presentar, abrir **Operaciones de la demo**, generar la rendición y descargar el JSON original. Comprobar su SHA-256 contra el que muestra la pantalla. Ese archivo corresponde a la base de datos de ese entorno.
+3. La persona autorizada publica esos mismos bytes desde `blockchain/client/` con el cliente local de Devnet. Usar el ID de campaña y la versión que devolvió Spring Boot. [Cliente de publicación](../blockchain/client/README.md#solana-devnet)
+
+   ```sh
+   npm run registry -- publish 22222222-2222-4222-8222-222222222222 1 /ruta/al/JSON-descargado
+   ```
+
+4. Pegar la firma devuelta en **Confirmar publicación**. En navegador limpio, abrir la campaña y comprobar en su verificador el original, una copia alterada y el enlace de Explorer.
+
 ## Pruebas y entrega
 
 - Repetir el aporte con la misma clave y comprobar un solo crédito. Verificar rechazos por rol y por transición de campaña inválida.
@@ -42,6 +54,7 @@
 - En Edge con Spring Boot y PostgreSQL se comprobó la campaña inicial de USD 450 de USD 500, el total de USD 53,50 y un solo crédito al repetir la confirmación con la misma clave. La prueba usó [el commit del backend MVP](https://github.com/TizoraJujuy/Tizora/commit/b99ab69).
 - Se comprobaron los rechazos 401 y 403 sin avance de campaña, la compra, la entrega y la coincidencia entre el SHA-256 del JSON descargado y el hash de la rendición pendiente.
 - Con respuestas RPC de prueba, el navegador obtuvo `VERIFIED`, `MISMATCH`, `NOT_FOUND` y `RPC_ERROR`.
+- Con el código Java del PR #27 y el IDL actualizado de `main`, el verificador del backend aceptó la firma de la rendición de prueba contra el RPC real de Devnet y rechazó un hash alterado y el UUID de la campaña seed. En la API con PostgreSQL, usar esa firma en la campaña seed devolvió `409 CHAIN_PROOF_INVALID`, conservó el SHA-256 y el estado `PENDING_CHAIN`, y el documento pendiente siguió devolviendo 404 al público.
 - En Edge se consultó el RPC real de Devnet y se obtuvo `VERIFIED` para los bytes originales de una rendición publicada de prueba y `MISMATCH` para su copia alterada. La publicación de prueba corresponde a la campaña `fd344dca-7982-4377-a192-74768599ac92`. El ensayo integrado sigue esperando la publicación de la campaña seed. [Transacción en Explorer](https://explorer.solana.com/tx/39Ao8g9Wd8ftsd75ZAmZgmLf1S7Sym1TPDHTubAyhDh2uTQedbo9tUSSxECYi1o8WFLSLSadHH5gNH1FU47Ns2SV?cluster=devnet)
   - Programa `E2jfDjosk1FqatTprQU13Soj3yT5yfEXqS28g22mNmGo`
   - PDA `7EL111V5Bui4dZgU4dtCMTn4QwtCqEBCWoykWcuo3fwp`
