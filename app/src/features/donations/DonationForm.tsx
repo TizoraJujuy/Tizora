@@ -1,0 +1,157 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/shared/components/ui/Button";
+import { Card } from "@/shared/components/ui/Card";
+import { ApiError } from "@/shared/lib/api";
+import { formatUsdMinor, parseUsdMinor } from "@/shared/lib/usd";
+import { confirmDonation, pendingDonation, quoteDonation, type DonationQuote } from "./donations";
+
+type Props = { campaignId: string; open: boolean; remainingMinor: string };
+
+export function DonationForm({ campaignId, open, remainingMinor }: Props) {
+  const router = useRouter();
+  const inFlight = useRef(false);
+  const attempt = useRef<string | null>(null);
+  const [amount, setAmount] = useState("");
+  const [quote, setQuote] = useState<DonationQuote | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [retry, setRetry] = useState(false);
+  const [error, setError] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const storageKey = `tizora:aporte-pendiente:${campaignId}`;
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      if (!saved) return;
+      const pending = pendingDonation.safeParse(JSON.parse(saved));
+      if (!pending.success) return;
+      attempt.current = pending.data.key;
+      setQuote(pending.data.quote);
+      setRetry(true);
+    } catch {
+      // The current tab can still retry from memory when storage is unavailable.
+    }
+  }, [storageKey]);
+
+  function storeAttempt(value?: { key: string; quote: DonationQuote }) {
+    try {
+      if (value) sessionStorage.setItem(storageKey, JSON.stringify(value));
+      else sessionStorage.removeItem(storageKey);
+    } catch {
+      // Preserve the in-memory retry even when the browser blocks storage.
+    }
+  }
+
+  async function handleQuote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (inFlight.current || attempt.current || !open) return;
+    const minor = parseUsdMinor(amount);
+    if (!minor || BigInt(minor) > BigInt(remainingMinor)) {
+      setError(`Ingresá un importe positivo de hasta ${formatUsdMinor(remainingMinor)}, con dos decimales como máximo.`);
+      return;
+    }
+
+    inFlight.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      setQuote(await quoteDonation(campaignId, minor));
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 409) router.refresh();
+      setError("No pudimos cotizar el aporte. Revisá el saldo disponible y volvé a intentarlo.");
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function handleConfirm() {
+    if (!quote || inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      attempt.current ??= crypto.randomUUID();
+      storeAttempt({ key: attempt.current, quote });
+      await confirmDonation(campaignId, quote, attempt.current);
+      attempt.current = null;
+      storeAttempt();
+      setQuote(null);
+      setRetry(false);
+      setConfirmed(true);
+      router.refresh();
+    } catch (cause) {
+      if (cause instanceof ApiError && ["QUOTE_CHANGED", "GOAL_EXCEEDED", "INVALID_STATE"].includes(cause.code ?? "")) {
+        attempt.current = null;
+        storeAttempt();
+        setQuote(null);
+        setRetry(false);
+        setError("La cotización ya no está vigente. Revisá el saldo y solicitá una nueva.");
+        router.refresh();
+      } else {
+        setRetry(true);
+        setError("No pudimos confirmar el resultado. Reintentá con la misma solicitud.");
+      }
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  if (!open && !confirmed && !quote && !error) return null;
+
+  return (
+    <Card title="Aporte simulado">
+      {confirmed ? (
+        <div className="space-y-3">
+          <p role="status" className="font-medium text-success">Tu aporte simulado quedó acreditado.</p>
+          {open && BigInt(remainingMinor) > BigInt(0) && (
+            <Button variant="outline" onClick={() => { setAmount(""); setConfirmed(false); }}>
+              Hacer otro aporte
+            </Button>
+          )}
+        </div>
+      ) : quote ? (
+        <div className="space-y-4">
+          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
+            <dt>Aporte neto</dt><dd>{formatUsdMinor(quote.netFiatMinor)}</dd>
+            <dt>Comisión de plataforma</dt><dd>{formatUsdMinor(quote.platformFeeMinor)}</dd>
+            <dt>Costo de procesamiento</dt><dd>{formatUsdMinor(quote.processingFeeMinor)}</dd>
+            <dt className="font-semibold">Total simulado</dt>
+            <dd className="font-semibold">{formatUsdMinor(quote.totalMinor)}</dd>
+          </dl>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={handleConfirm} isLoading={busy}>
+              {retry ? "Reintentar confirmación" : `Confirmar ${formatUsdMinor(quote.totalMinor)}`}
+            </Button>
+            {!retry && (
+              <Button variant="outline" disabled={busy} onClick={() => setQuote(null)}>Editar importe</Button>
+            )}
+          </div>
+        </div>
+      ) : open ? (
+        <form onSubmit={handleQuote} className="space-y-3">
+          <p className="text-sm text-muted-foreground">Disponible para completar la meta {formatUsdMinor(remainingMinor)}.</p>
+          <label className="block text-sm font-medium" htmlFor="donation-amount">Aporte neto en USD</label>
+          <div className="flex flex-wrap items-end gap-2">
+            <input
+              id="donation-amount"
+              inputMode="decimal"
+              autoComplete="off"
+              value={amount}
+              onChange={(event) => { setAmount(event.target.value); setError(""); }}
+              className="min-h-11 w-40 rounded-lg border border-border bg-background px-3"
+              required
+              disabled={busy}
+            />
+            <Button type="submit" isLoading={busy}>Cotizar aporte</Button>
+          </div>
+        </form>
+      ) : null}
+      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+    </Card>
+  );
+}

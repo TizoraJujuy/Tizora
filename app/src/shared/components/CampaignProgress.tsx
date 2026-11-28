@@ -1,12 +1,5 @@
 import { campaignStatusLabels, type CampaignSummary } from "@/shared/lib/campaigns";
-
-const amountFormatter = new Intl.NumberFormat("es-AR");
-
-function formatAmount(amount: bigint) {
-  const whole = amountFormatter.format(amount / BigInt(100));
-  const cents = String(amount % BigInt(100)).padStart(2, "0");
-  return `USD ${whole},${cents}`;
-}
+import { formatUsdMinor } from "@/shared/lib/usd";
 
 export function CampaignProgress({ campaign }: { campaign: CampaignSummary }) {
   const credited = BigInt(campaign.creditedMinor);
@@ -18,7 +11,7 @@ export function CampaignProgress({ campaign }: { campaign: CampaignSummary }) {
       <p className="text-sm font-medium">{campaignStatusLabels[campaign.status]}</p>
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
         <p className="text-muted-foreground">
-          <strong className="text-foreground">{formatAmount(credited)}</strong> de {formatAmount(goal)}
+          <strong className="text-foreground">{formatUsdMinor(credited)}</strong> de {formatUsdMinor(goal)}
         </p>
         <span aria-hidden="true">{percent}%</span>
       </div>
