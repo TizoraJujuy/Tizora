@@ -10,8 +10,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { SOLANA_RPC_URL } from "@/shared/lib/constants";
 
-import "@solana/wallet-adapter-react-ui/styles.css";
-
 interface WalletProviderProps {
   children: ReactNode;
 }
