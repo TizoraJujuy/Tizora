@@ -1,0 +1,19 @@
+skip_local_validator = true
+
+[toolchain]
+anchor_version = "1.2.2"
+solana_version = "4.1.2"
+package_manager = "npm"
+
+[features]
+resolution = true
+
+[programs.localnet]
+tizora_program = "3pEehWHMmqWmBN7reqXBHMDRFHhifegq4tjs3osHUkMm"
+
+[provider]
+cluster = "Localnet"
+wallet = "~/.config/solana/tizora-local.json"
+
+[scripts]
+test = "cargo test --locked --test registry"
