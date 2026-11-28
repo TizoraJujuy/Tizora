@@ -39,7 +39,7 @@ Editá `.env.evaluation` como archivo de Bash y completá las variables siguient
 | `SOLANA_IDL_PATH`, `TIZORA_PROGRAM_ID` | Ruta absoluta al IDL y dirección pública del mismo programa. Requeridos para el flujo de publicación |
 | `SOLANA_RPC_URL` | RPC de Devnet. Predeterminado `https://api.devnet.solana.com` |
 
-Los nombres de configuración anteriores `DEMO_ADMIN_PASSWORD`, `DEMO_SCHOOL_PASSWORD` y `FRONTEND_ORIGIN` siguen funcionando como valores alternativos. Si se omite la contraseña de un rol, su usuario queda deshabilitado.
+El archivo de ejemplo usa `DEMO_ADMIN_PASSWORD`, `DEMO_SCHOOL_PASSWORD` y `FRONTEND_ORIGIN`. Las variables `TIZORA_…` de la tabla permiten personalizar esos valores. Si se omite la contraseña de un rol, su usuario queda deshabilitado.
 
 Para **cada evaluación que vaya a publicar en Devnet**, prepará una base vacía y guardá un UUID nuevo en `.env.evaluation`. La cuenta de Solana de la rendición depende de la campaña y la versión. Volver a usar ese par con un JSON diferente provoca un conflicto. Podés generar el UUID con `python3 -c 'import uuid; print(uuid.uuid4())'`.
 

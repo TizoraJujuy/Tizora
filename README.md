@@ -13,9 +13,9 @@ Tizora permite seguir el financiamiento, la compra y la entrega de materiales pa
 
 ## Arranque y validación
 
-Los contratos de implementación están en `docs/`. El backend usa Java 17, Spring Boot 3.5.16 y PostgreSQL. El [README del backend](backend/README.md) incluye el arranque, la validación por API y la prueba de publicación en Devnet.
+El frontend en `app/` consume la API de Spring Boot. El [README del backend](backend/README.md) cubre el arranque con Java 17, PostgreSQL y la validación por API. La [guía de integración](docs/integracion.md) cubre el recorrido web, la publicación y la verificación.
 
-1. Prepará PostgreSQL local con una base `tizora`. Configurá las variables del backend con [el archivo de ejemplo](.env.example) y credenciales propias para administración y escuela.
+1. Prepará PostgreSQL con una base `tizora`. Exportá las variables del [archivo de ejemplo](.env.example), incluidas las contraseñas de `admin` y `school`.
 2. Con JDK 17, corré `cd backend && ./mvnw test && ./mvnw spring-boot:run`. Comprobá `http://localhost:8080/api/v1/health`.
 3. En otra terminal, poné las variables públicas en `app/.env.local`. Corré `cd app && npm ci && npm run dev`. Abrí `http://localhost:3000`. Validá con `npm run lint` y `npm run build`.
 4. Para compilar Anchor y ejecutar las pruebas locales, seguí el [README de blockchain](blockchain/README.md). El despliegue y la firma Devnet se documentan en el PR de publicación.
