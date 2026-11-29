@@ -34,15 +34,17 @@ class CampaignService {
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
     private final CampaignRepository campaigns;
     private final SchoolRepository schools;
+    private final CampaignImageService images;
     private final EntityManager entities;
     private final ObjectMapper json;
     private final DevnetVerifier devnet;
     private final Set<String> receiptRefs;
 
-    CampaignService(CampaignRepository campaigns, SchoolRepository schools, EntityManager entities, ObjectMapper json, DevnetVerifier devnet,
+    CampaignService(CampaignRepository campaigns, SchoolRepository schools, CampaignImageService images, EntityManager entities, ObjectMapper json, DevnetVerifier devnet,
         @Value("${DEMO_RECEIPT_REFS:DEMO-001}") Set<String> receiptRefs) {
         this.campaigns = campaigns;
         this.schools = schools;
+        this.images = images;
         this.entities = entities;
         this.json = json;
         this.devnet = devnet;
@@ -148,6 +150,7 @@ class CampaignService {
         Campaign campaign = get(id);
         Map<String, Object> response = summary(campaign);
         response.put("description", campaign.description);
+        response.put("images", images.list(id));
         List<Event> timeline = new ArrayList<>();
         entities.createQuery("select d from Donation d where d.campaign.id = :id and (d.idempotencyKey = 'seed' or d.campaignStatusAfter = :funded)", Donation.class)
             .setParameter("id", id).setParameter("funded", Campaign.Status.FUNDED).getResultList()
