@@ -18,7 +18,7 @@ export default function AccountPage() {
   if (session.user.role === "ADMIN") return <Card title="Mi cuenta"><Link className="text-primary underline" href="/admin">Abrir administración</Link></Card>;
   return session.user.role === "DONOR"
     ? <MyDonations key={session.user.id} session={session} />
-    : <SchoolCampaign key={session.user.id} session={session} />;
+    : <Card title="Mi cuenta"><Link className="text-primary underline" href="/campaigns">Gestionar campañas</Link></Card>;
 }
 
 function MyDonations({ session }: { session: Session }) {
@@ -94,49 +94,5 @@ function MyDonations({ session }: { session: Session }) {
         {error && <p role="alert" className="mt-2 text-destructive">{error}</p>}
       </Card>
     </div>
-  );
-}
-
-function SchoolCampaign({ session }: { session: Session }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [campaignId, setCampaignId] = useState<string | null>(null);
-
-  async function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const goalMinor = parseUsdMinor(String(data.get("goal") ?? ""));
-    if (!goalMinor) { setError("Ingresá una meta positiva con hasta dos decimales."); return; }
-    setBusy(true);
-    setError("");
-    try {
-      const result = await requestApi("/campaigns", {
-        method: "POST", headers: bearer(session.token),
-        body: JSON.stringify({ title: String(data.get("title") ?? ""), description: String(data.get("description") ?? ""), goalMinor }),
-      });
-      const campaign: { id: string } = await result.json();
-      setCampaignId(campaign.id);
-      form.reset();
-    } catch (cause) {
-      setError(cause instanceof ApiError && cause.status === 403
-        ? "Tu escuela tiene que estar verificada para crear campañas."
-        : "No pudimos crear la campaña. Revisá los datos y reintentá.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Card title="Crear campaña">
-      <form onSubmit={create} className="space-y-3">
-        <label className="block text-sm">Título<input className="control block w-full" name="title" required minLength={3} maxLength={80} /></label>
-        <label className="block text-sm">Descripción<textarea className="control block w-full" name="description" maxLength={2000} /></label>
-        <label className="block text-sm">Meta en USD<input className="control block w-full" name="goal" inputMode="decimal" required /></label>
-        <Button type="submit" isLoading={busy}>Crear campaña</Button>
-      </form>
-      {campaignId && <Link className="mt-3 inline-block text-primary underline" href={`/campaigns/${campaignId}`}>Ver la campaña creada</Link>}
-      {error && <p role="alert" className="mt-2 text-destructive">{error}</p>}
-    </Card>
   );
 }

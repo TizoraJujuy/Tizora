@@ -16,7 +16,10 @@ export function AccountLinks() {
   const admin = session.user.role === "ADMIN";
   return (
     <div className="flex flex-wrap items-center">
-      <Link className={style} href={admin ? "/admin" : "/mi-cuenta"}>{admin ? "Administrar" : "Mi cuenta"}</Link>
+      {session.user.role !== "DONOR" && <Link className={style} href="/campaigns">Gestionar campañas</Link>}
+      {session.user.role !== "SCHOOL" && (
+        <Link className={style} href={admin ? "/admin" : "/mi-cuenta"}>{admin ? "Administrar" : "Mi cuenta"}</Link>
+      )}
       <span className="rounded-field bg-muted px-2 py-1 text-xs text-secondary">{roleLabels[session.user.role]}</span>
       <button className={style} type="button" onClick={() => { setSession(null); router.replace("/login"); }}>
         Cerrar sesión

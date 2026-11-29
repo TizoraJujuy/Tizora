@@ -16,7 +16,7 @@ const campaignSummary = z.object({
 });
 
 export const campaignDetail = campaignSummary.extend({
-  description: z.string(),
+  description: z.string().nullable().transform((value) => value ?? ""),
   report: publishedReport.nullable().optional(),
   timeline: z.array(z.object({
     type: z.enum(["OPENED", "FUNDED", "PURCHASED", "DELIVERED", "REPORTED"]),
@@ -35,15 +35,21 @@ export const campaignStatusLabels = {
   REPORTED: "Rendición publicada",
 } satisfies Record<CampaignSummary["status"], string>;
 
-export async function listCampaigns() {
-  const response = await requestApi("/campaigns");
+export type CampaignFilters = { q?: string; status?: CampaignSummary["status"] };
+
+export async function listCampaigns({ q, status }: CampaignFilters = {}, signal?: AbortSignal) {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (status) params.set("status", status);
+  const query = params.size ? `?${params}` : "";
+  const response = await requestApi(`/campaigns${query}`, { signal });
   return z.array(campaignSummary).parse(await response.json());
 }
 
-export async function getCampaign(id: string) {
+export async function getCampaign(id: string, signal?: AbortSignal) {
   if (!z.uuid().safeParse(id).success) return null;
   try {
-    const response = await requestApi(`/campaigns/${id.toLowerCase()}`);
+    const response = await requestApi(`/campaigns/${id.toLowerCase()}`, { signal });
     return campaignDetail.parse(await response.json());
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
