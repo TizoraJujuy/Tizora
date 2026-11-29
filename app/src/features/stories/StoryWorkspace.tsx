@@ -40,7 +40,7 @@ function Workspace({ role }: { role: Role }) {
     request(path + query, { signal: abort.signal })
       .then(async (response) => z.array(storySummary).parse(await response.json()))
       .then((results) => { if (!abort.signal.aborted) setRows(results); })
-      .catch(() => { if (!abort.signal.aborted) setError("No pudimos cargar las campañas STORY."); })
+      .catch(() => { if (!abort.signal.aborted) setError("No pudimos cargar las campañas."); })
       .finally(() => { if (!abort.signal.aborted) setLoading(false); });
     return () => abort.abort();
   }, [admin, path, request]);
@@ -80,7 +80,7 @@ function Workspace({ role }: { role: Role }) {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <h1 className="text-3xl font-bold">{admin ? "Revisión de campañas" : "Campañas STORY"}</h1>
+      <h1 className="text-3xl font-bold">{admin ? "Revisión de campañas" : "Mis campañas"}</h1>
       {error && <p role="alert" className="rounded-field bg-error-surface p-3 text-destructive">{error}</p>}
       {!admin && <Card title="Crear borrador">
         <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
@@ -92,7 +92,7 @@ function Workspace({ role }: { role: Role }) {
           <Button type="submit" disabled={busy}>Crear borrador</Button>
         </form>
       </Card>}
-      <Card title={admin ? "Pendientes de revisión" : "Mis campañas"}>
+      <Card title={admin ? "Pendientes de revisión" : undefined}>
         {loading ? <p role="status">Cargando…</p> : rows.length === 0 ? <p>Por ahora no hay campañas.</p> :
           <ul className="divide-y divide-border">{rows.map((row) => (
             <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2">

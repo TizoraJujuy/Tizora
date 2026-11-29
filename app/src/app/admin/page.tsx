@@ -20,7 +20,7 @@ export default function AdminPage() {
   const { session } = useAuth();
   return (
     <RoleGate roles={["ADMIN"]}>
-      <Link href="/admin/campanas" className="mb-4 inline-flex min-h-11 items-center text-primary underline">Revisar campañas STORY</Link>
+      <Link href="/admin/campanas" className="mb-4 inline-flex min-h-11 items-center text-primary underline">Revisar campañas</Link>
       <AdminDashboard key={session?.user.id} />
     </RoleGate>
   );

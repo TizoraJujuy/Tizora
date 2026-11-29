@@ -1,28 +1,26 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { redirect } from "next/navigation";
 import { AuthForm } from "@/features/auth/AuthForm";
 import { useAuth } from "@/features/auth/AuthProvider";
+import type { Session } from "@/features/auth/auth";
 import { Card } from "@/shared/components/ui/Card";
+
+const destinations: Record<Session["user"]["role"], string> = {
+  ADMIN: "/admin",
+  SCHOOL: "/campaigns",
+  DONOR: "/mi-cuenta",
+};
 
 export default function LoginPage() {
   const { session, loading } = useAuth();
-  const router = useRouter();
-  const role = session?.user.role;
-  const destination = role === "ADMIN" ? "/admin" : role === "SCHOOL" ? "/campaigns" : "/mi-cuenta";
 
-  useEffect(() => {
-    if (session) router.replace(destination);
-  }, [destination, router, session]);
+  if (session) redirect(destinations[session.user.role]);
 
   return (
     <div className="mx-auto max-w-lg">
       <Card title="Ingresar a Tizora">
-        {loading ? <p role="status">Cargando sesión…</p> : session
-          ? <Link className="text-sm font-semibold text-primary underline" href={destination}>Continuar como {session.user.name}</Link>
-          : <AuthForm />}
+        {loading ? <p role="status">Cargando sesión…</p> : <AuthForm />}
       </Card>
     </div>
   );

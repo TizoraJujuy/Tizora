@@ -13,8 +13,9 @@ import {
 } from "lucide-react";
 import { CampaignLoadError } from "@/shared/components/CampaignLoadError";
 import { CampaignProgress } from "@/shared/components/CampaignProgress";
+import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
-import { listCampaigns } from "@/shared/lib/campaigns";
+import { campaignStatus, campaignStatusLabels, listCampaigns } from "@/shared/lib/campaigns";
 import { formatUsdMinor } from "@/shared/lib/usd";
 
 const landingLogos = [
@@ -60,8 +61,19 @@ const flowSteps = [
   },
 ];
 
-export default async function HomePage() {
-  const campaigns = await listCampaigns().catch(() => null);
+export default async function HomePage({ searchParams }: {
+  searchParams: Promise<{ q?: string | string[]; status?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const q = typeof params.q === "string" ? params.q.trim() : "";
+  const status = campaignStatus.safeParse(params.status).data;
+  const hasFilters = Boolean(q || status);
+
+  const allCampaigns = listCampaigns().catch(() => null);
+  const [campaigns, results] = await Promise.all([
+    allCampaigns,
+    hasFilters ? listCampaigns({ q, status }).catch(() => null) : allCampaigns,
+  ]);
 
   const totalGoalMinor = campaigns?.reduce(
     (acc, c) => acc + BigInt(c.goalMinor),
@@ -130,17 +142,43 @@ export default async function HomePage() {
         {campaigns && campaigns.length > 0 && campaigns.every((campaign) => campaign.status !== "OPEN") && (
           <Link href="/mi-cuenta" className="action action-secondary">Anotarme en la lista de espera</Link>
         )}
-        {campaigns === null ? (
+        <form action="/#campanas" method="get" className="flex flex-wrap items-end gap-3">
+          <label className="w-full text-sm font-medium sm:min-w-52 sm:flex-1">
+            Buscar campañas
+            <input
+              type="search"
+              name="q"
+              defaultValue={q}
+              placeholder="Título, descripción o escuela"
+              className="control mt-1 block w-full"
+            />
+          </label>
+          <label className="w-full text-sm font-medium sm:w-52">
+            Estado de la campaña
+            <select name="status" defaultValue={status ?? ""} className="control mt-1 block w-full">
+              <option value="">Todos los estados</option>
+              {campaignStatus.options.map((value) => (
+                <option key={value} value={value}>{campaignStatusLabels[value]}</option>
+              ))}
+            </select>
+          </label>
+          <Button type="submit">Buscar</Button>
+          {hasFilters && (
+            <Button type="submit" form="clear-campaign-filters" variant="outline">Limpiar filtros</Button>
+          )}
+        </form>
+        {hasFilters && <form id="clear-campaign-filters" action="/#campanas" method="get" />}
+        {results === null ? (
           <CampaignLoadError embedded />
-        ) : campaigns.length === 0 ? (
+        ) : results.length === 0 ? (
           <Card>
-            <p className="text-muted-foreground">
-              Por ahora no hay campañas publicadas.
+            <p className="text-muted-foreground" role="status">
+              {hasFilters ? "No hay campañas que coincidan con la búsqueda." : "Por ahora no hay campañas publicadas."}
             </p>
           </Card>
         ) : (
-          <ul className={campaigns.length > 1 ? "grid gap-6 sm:grid-cols-2" : undefined}>
-            {campaigns.map((campaign) => (
+          <ul className={results.length > 1 ? "grid gap-6 sm:grid-cols-2" : undefined}>
+            {results.map((campaign) => (
               <li key={campaign.id} className="min-w-0">
                 <Card className="flex h-full flex-col justify-between wrap-anywhere">
                   <div>
