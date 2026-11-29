@@ -14,7 +14,7 @@ import { campaignStatus, campaignStatusLabels, getCampaign, listCampaigns, type 
 import { parseUsdMinor } from "@/shared/lib/usd";
 import { deleteCampaign, listSchools, saveCampaign, type CampaignPayload } from "./campaignApi";
 
-type Dialog = { action: "create" } | { action: "edit" | "delete"; campaign: CampaignSummary };
+type Dialog = { action: "edit" | "delete"; campaign: CampaignSummary };
 
 function mutationError(cause: unknown) {
   if (cause instanceof ApiError) {
@@ -57,7 +57,7 @@ export function CampaignManagement() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold text-primary">Gestionar campañas</h1>
-        {canCreate && <Button onClick={() => setDialog({ action: "create" })}>Nueva campaña</Button>}
+        {canCreate && <Link className="action action-primary" href="/mi-cuenta/campanas">Nueva campaña</Link>}
       </div>
       {user?.role === "SCHOOL" && (
         school.isPending ? <p role="status">Consultando la escuela…</p> :
@@ -138,7 +138,7 @@ function CampaignDialog({ dialog, onClose, onSaved }: {
   const { request } = useAuth();
   const modal = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
-  const campaign = dialog.action !== "create" ? dialog.campaign : undefined;
+  const campaign = dialog.campaign;
   const editing = dialog.action === "edit";
   const deleting = dialog.action === "delete";
   const detail = useQuery({
@@ -159,12 +159,12 @@ function CampaignDialog({ dialog, onClose, onSaved }: {
 
   const change = useMutation({
     mutationFn: async (payload: CampaignPayload | null) => {
-      if (payload) return saveCampaign(request, payload, campaign?.id);
+      if (payload) return saveCampaign(request, payload, campaign.id);
       if (deleting && campaign) return deleteCampaign(request, campaign.id);
       throw new Error("Falta la campaña.");
     },
     onSuccess: async () => {
-      toast.success(deleting ? "Campaña eliminada." : editing ? "Campaña actualizada." : "Campaña creada.");
+      toast.success(deleting ? "Campaña eliminada." : "Campaña actualizada.");
       await onSaved();
     },
     onError: (cause) => setError(mutationError(cause)),
@@ -197,7 +197,7 @@ function CampaignDialog({ dialog, onClose, onSaved }: {
 
   const current = editing ? detail.data : campaign;
   const goal = current?.goalMinor.padStart(3, "0");
-  const title = deleting ? "Eliminar campaña" : editing ? "Editar campaña" : "Nueva campaña";
+  const title = deleting ? "Eliminar campaña" : "Editar campaña";
   return (
     <dialog ref={modal} onClose={onClose} aria-labelledby="campaign-dialog-title"
       onCancel={(event) => { if (change.isPending) event.preventDefault(); }}
