@@ -1,3 +1,3 @@
 export default function Loading() {
-  return <p role="status" className="py-4 text-muted-foreground">Cargando campañas…</p>;
+  return <p role="status" className="rounded-panel bg-muted p-5 text-muted-foreground">Cargando campañas…</p>;
 }

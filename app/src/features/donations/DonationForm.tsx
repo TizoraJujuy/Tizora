@@ -107,7 +107,7 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
     <Card title="Aporte simulado">
       {confirmed ? (
         <div className="space-y-3">
-          <p role="status" className="font-medium text-success">Tu aporte simulado quedó acreditado.</p>
+          <p role="status" className="rounded-field bg-success-surface p-3 font-medium text-success">Tu aporte simulado quedó acreditado.</p>
           {open && BigInt(remainingMinor) > BigInt(0) && (
             <Button variant="outline" onClick={() => { setAmount(""); setConfirmed(false); }}>
               Hacer otro aporte
@@ -116,7 +116,7 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
         </div>
       ) : quote ? (
         <div className="space-y-4">
-          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
+          <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 rounded-field bg-muted p-4 text-sm tabular-nums">
             <dt>Aporte neto</dt><dd>{formatUsdMinor(quote.netFiatMinor)}</dd>
             <dt>Comisión de plataforma</dt><dd>{formatUsdMinor(quote.platformFeeMinor)}</dd>
             <dt>Costo de procesamiento</dt><dd>{formatUsdMinor(quote.processingFeeMinor)}</dd>
@@ -143,7 +143,7 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
               autoComplete="off"
               value={amount}
               onChange={(event) => { setAmount(event.target.value); setError(""); }}
-              className="min-h-11 w-40 rounded-lg border border-border bg-background px-3"
+              className="control w-full sm:w-40"
               required
               disabled={busy}
             />
@@ -151,7 +151,7 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
           </div>
         </form>
       ) : null}
-      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="mt-3 rounded-field bg-error-surface p-3 text-sm text-destructive">{error}</p>}
     </Card>
   );
 }

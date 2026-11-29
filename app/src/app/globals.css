@@ -1,117 +1,136 @@
 @import "@solana/wallet-adapter-react-ui/styles.css";
 @import "tailwindcss";
+@import "./tizora-light.css";
 
-:root {
-  color-scheme: light dark;
-
-  --midnight: #34246d;
-  --ultraviolet: #633874;
-  --rose-gold: #97678c;
-  --lilac: #bf96a5;
-  --thistle: #d9c3c5;
-
-  --background: light-dark(
-    color-mix(in srgb, var(--thistle) 16%, white),
-    color-mix(in srgb, var(--midnight) 60%, black)
-  );
-  --foreground: light-dark(var(--midnight), var(--thistle));
-  --primary: light-dark(var(--ultraviolet), var(--thistle));
-  --primary-foreground: light-dark(white, var(--midnight));
-  --secondary: light-dark(var(--thistle), var(--midnight));
-  --secondary-foreground: var(--foreground);
-  --accent: light-dark(var(--rose-gold), var(--lilac));
-  --accent-foreground: light-dark(white, var(--midnight));
-  --muted: light-dark(
-    color-mix(in srgb, var(--thistle) 48%, white),
-    color-mix(in srgb, var(--midnight) 82%, black)
-  );
-  --muted-foreground: light-dark(var(--ultraviolet), var(--lilac));
-  --border: light-dark(
-    color-mix(in srgb, var(--rose-gold) 80%, var(--thistle)),
-    color-mix(in srgb, var(--rose-gold), var(--lilac))
-  );
-  --destructive: light-dark(#a11d3b, #ffa1b0);
-  --destructive-foreground: light-dark(white, var(--midnight));
-  --success: light-dark(#176343, #91dfac);
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+@font-face {
+  font-family: Inter;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
 }
 
-.dark {
-  color-scheme: dark;
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
 }
 
 @theme inline {
   --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-foreground: var(--text-primary);
   --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--text-on-primary);
   --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
+  --color-rose: var(--rose);
+  --color-muted: var(--surface-soft);
+  --color-muted-foreground: var(--text-secondary);
   --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive: var(--error);
+  --color-destructive-foreground: var(--text-on-primary);
   --color-success: var(--success);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-success-surface: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-bg);
+  --color-error-surface: var(--error-bg);
+  --font-sans: Inter, system-ui, sans-serif;
+  --radius-panel: var(--radius-card);
+  --radius-field: var(--radius-control);
+  --shadow-panel: var(--shadow-card);
 }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+@layer base {
+  h1, h2, h3 {
+    color: var(--primary);
+    font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+  }
+
+  button, a, input, select {
+    touch-action: manipulation;
+  }
+}
+
+@utility control {
+  @apply min-h-11 rounded-field border border-accent bg-surface px-3 text-base;
+}
+
+@utility action {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-field px-4 py-2 text-sm font-semibold transition-colors motion-reduce:transition-none;
+}
+
+@utility action-primary {
+  @apply bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-hover;
+}
+
+@utility action-secondary {
+  @apply border border-secondary bg-surface text-secondary hover:bg-muted active:bg-muted;
+}
+
+[data-sonner-toaster][data-sonner-theme="light"] {
+  --normal-bg: var(--surface);
+  --normal-border: var(--border);
+  --normal-text: var(--text-primary);
 }
 
 .wallet-adapter-button-trigger,
 .wallet-adapter-modal-middle-button {
   background-color: var(--primary);
-  color: var(--primary-foreground);
+  color: var(--text-on-primary);
 }
 
 .wallet-adapter-button-trigger:not([disabled]):hover,
 .wallet-adapter-modal-middle-button:hover {
-  background-color: color-mix(in srgb, var(--primary) 85%, var(--primary-foreground));
+  background-color: var(--primary-hover);
 }
 
 .wallet-adapter-dropdown-list,
 .wallet-adapter-modal-wrapper {
-  background-color: var(--background);
+  background-color: var(--surface);
   border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
 .wallet-adapter-dropdown-list-item,
 .wallet-adapter-modal-title,
 .wallet-adapter-modal-list .wallet-adapter-button,
 .wallet-adapter-modal-list-more {
-  color: var(--foreground);
+  color: var(--text-primary);
 }
 
 .wallet-adapter-button[disabled] {
-  background-color: var(--muted);
-  color: var(--muted-foreground);
+  background-color: var(--surface-soft);
+  color: var(--text-secondary);
 }
 
 .wallet-adapter-dropdown-list-item:not([disabled]):hover,
 .wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover,
 .wallet-adapter-modal-button-close {
-  background-color: var(--muted);
+  background-color: var(--surface-soft);
 }
 
 .wallet-adapter-modal-list .wallet-adapter-button span {
-  color: var(--muted-foreground);
+  color: var(--text-secondary);
   opacity: 1;
 }
 
 .wallet-adapter-modal-button-close svg,
 .wallet-adapter-modal-list-more svg {
-  fill: var(--muted-foreground);
+  fill: var(--text-secondary);
 }
 
 .wallet-adapter-modal-button-close:hover svg {
-  fill: var(--foreground);
+  fill: var(--text-primary);
 }
 
 .wallet-adapter-button:not([disabled]):focus-visible,

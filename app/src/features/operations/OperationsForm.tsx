@@ -11,7 +11,7 @@ import type { ReportMetadata } from "@/shared/lib/reports";
 import { parseUsdMinor } from "@/shared/lib/usd";
 import { confirmPublication, downloadPendingReport, runOperation } from "./operations";
 
-const fieldClass = "block min-h-11 w-full rounded-lg border border-border bg-background px-3";
+const fieldClass = "control block w-full";
 const base58Signature = /^[1-9A-HJ-NP-Za-km-z]{64,88}$/;
 type Action = "purchase" | "delivery" | "report" | "download" | "publish";
 
@@ -153,7 +153,7 @@ export function OperationsForm({ initialCampaign }: { initialCampaign: CampaignD
               {delivery && <Button type="submit" value="delivery" isLoading={busy}>Confirmar entrega</Button>}
               {generate && <Button type="submit" value="report" isLoading={busy}>Generar rendición</Button>}
               {pending && (
-                <div className="space-y-3">
+                <div className="space-y-3 rounded-field bg-muted p-4">
                   <p className="text-sm font-medium">Rendición v{pending.version} pendiente de publicación</p>
                   <p className="text-sm">SHA-256 <code className="break-all">{pending.hashHex}</code></p>
                   <p className="text-sm text-muted-foreground">Descargá los bytes originales, publicá con el cliente local y pegá la firma de Devnet.</p>
@@ -171,8 +171,8 @@ export function OperationsForm({ initialCampaign }: { initialCampaign: CampaignD
             Ver publicación en Explorer
           </a>
         )}
-        {message && <p role="status" className="mt-3 text-sm text-success">{message}</p>}
-        {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+        {message && <p role="status" className="mt-3 rounded-field bg-success-surface p-3 text-sm text-success">{message}</p>}
+        {error && <p role="alert" className="mt-3 rounded-field bg-error-surface p-3 text-sm text-destructive">{error}</p>}
       </Card>
       <CampaignTimeline timeline={campaign.timeline} />
     </>

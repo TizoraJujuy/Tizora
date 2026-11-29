@@ -1,17 +1,19 @@
 "use client";
 
-export function CampaignLoadError() {
+import { Button } from "@/shared/components/ui/Button";
+
+export function CampaignLoadError({ embedded = false }: { embedded?: boolean }) {
+  const Heading = embedded ? "h3" : "h1";
+
   return (
-    <div className="space-y-3 py-4">
-      <h1 className="text-2xl font-bold">No pudimos cargar la página</h1>
-      <p className="text-muted-foreground">Volvé a intentarlo en unos segundos.</p>
-      <button
-        type="button"
-        onClick={() => window.location.reload()}
-        className="min-h-11 rounded-lg border border-border px-4 font-medium text-primary hover:bg-muted"
-      >
+    <div className="space-y-3 rounded-panel bg-error-surface p-5">
+      <Heading className="text-lg font-bold text-destructive">
+        {embedded ? "No pudimos cargar las campañas" : "No pudimos cargar la página"}
+      </Heading>
+      <p className="text-destructive">Volvé a intentarlo en unos segundos.</p>
+      <Button type="button" variant="secondary" onClick={() => window.location.reload()}>
         Reintentar
-      </button>
+      </Button>
     </div>
   );
 }

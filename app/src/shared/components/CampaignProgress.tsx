@@ -9,11 +9,11 @@ export function CampaignProgress({ campaign }: { campaign: CampaignSummary }) {
   return (
     <div className="mt-5 space-y-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
+        <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-secondary">
           {campaignStatusLabels[campaign.status]}
         </span>
         {campaign.demo && (
-          <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+          <span className="inline-flex items-center rounded-full bg-warning-surface px-2.5 py-1 text-xs font-medium text-warning">
             SIMULACIÓN
           </span>
         )}
@@ -30,10 +30,10 @@ export function CampaignProgress({ campaign }: { campaign: CampaignSummary }) {
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="h-2 w-full overflow-hidden rounded-full bg-secondary"
+        className="h-2 w-full overflow-hidden rounded-full bg-muted"
       >
         <div
-          className="h-full rounded-full bg-primary transition-[width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
+          className="h-full rounded-full bg-secondary"
           style={{ width: `${percent}%` }}
         />
       </div>
