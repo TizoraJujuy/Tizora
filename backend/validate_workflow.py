@@ -43,10 +43,10 @@ def credentials(role, default):
     if role == "SCHOOL":
         username = os.environ.get("TIZORA_DEMO_SCHOOL1_USERNAME", username)
         password = os.environ.get("TIZORA_DEMO_SCHOOL1_PASSWORD", password)
+    prefix = "TIZORA_DEMO_SCHOOL1" if role == "SCHOOL" else f"TIZORA_DEMO_{role}"
     if not username.strip():
-        raise ValueError("Definí TIZORA_DEMO_SCHOOL1_USERNAME en esta terminal.")
+        raise ValueError(f"Definí {prefix}_USERNAME en esta terminal.")
     if not password.strip():
-        prefix = "TIZORA_DEMO_SCHOOL1" if role == "SCHOOL" else f"TIZORA_DEMO_{role}"
         raise ValueError(f"Definí {prefix}_PASSWORD en esta terminal.")
     return username, password
 
@@ -80,6 +80,7 @@ def run(args):
             raise ValueError("La API todavía no publica la rendición.")
     else:
         if state == "OPEN":
+            donor = login(opener, base, "DONOR", "")
             donation = {"fiatCurrency": "USD", "netUsdMinor": "5000"}
             if current["creditedMinor"] != "45000" or current["goalMinor"] != "50000":
                 raise ValueError("La evaluación requiere una campaña inicial con USD 450 acreditados de USD 500.")
@@ -88,8 +89,8 @@ def run(args):
                 raise ValueError("Se esperaba una cotización simulada de USD 53,50.")
             payload = {**donation, "acceptedTotalMinor": quote["totalMinor"]}
             headers = {"Idempotency-Key": "ensayo-backend-v1"}
-            credited = request(opener, base, campaign + "/donations", method="POST", user=admin, payload=payload, headers=headers)
-            replay = request(opener, base, campaign + "/donations", method="POST", user=admin, payload=payload, headers=headers)
+            credited = request(opener, base, campaign + "/donations", method="POST", user=donor, payload=payload, headers=headers)
+            replay = request(opener, base, campaign + "/donations", method="POST", user=donor, payload=payload, headers=headers)
             if replay != credited or credited["creditedMinor"] != "50000":
                 raise ValueError("El aporte o su reintento no coincide con el guion.")
             state = credited["campaignStatus"]

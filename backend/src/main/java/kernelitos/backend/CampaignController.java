@@ -86,13 +86,15 @@ class CampaignController {
 
     @PostMapping(path = "/campaigns/{id}/donations", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Map<String, Object>> donate(@PathVariable UUID id, @Valid @RequestBody DonationRequest request,
-        @RequestHeader(value = "Idempotency-Key", defaultValue = "") String key, HttpServletRequest http) {
+        @RequestHeader(value = "Idempotency-Key", defaultValue = "") String key, HttpServletRequest http,
+        @AuthenticationPrincipal Jwt donor) {
         limitDonations(http.getRemoteAddr());
         if (!key.matches("[A-Za-z0-9._-]{1,100}")) {
             throw ApiError.error(HttpStatus.BAD_REQUEST, "INVALID_KEY",
                 "Indicá una sola clave de idempotencia válida");
         }
-        return response(service.donate(id, request.fiatCurrency(), request.netUsdMinor(), request.acceptedTotalMinor(), key));
+        return response(service.donate(id, UUID.fromString(donor.getSubject()), request.fiatCurrency(),
+            request.netUsdMinor(), request.acceptedTotalMinor(), key));
     }
 
     @PostMapping(path = "/campaigns/{id}/expenses", consumes = MediaType.APPLICATION_JSON_VALUE)

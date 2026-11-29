@@ -80,7 +80,7 @@ curl -fsS http://localhost:8080/api/v1/campaigns
 
 ## Validación por API
 
-El script avanza el estado de la campaña. Usá la base dedicada a la evaluación. Desde una segunda terminal en `backend/`:
+Para la etapa de aporte, registrá una cuenta DONOR con la API y configurá `TIZORA_DEMO_DONOR_USERNAME` y `TIZORA_DEMO_DONOR_PASSWORD` en la terminal que ejecuta el script. El script avanza el estado de la campaña. Usá la base dedicada a la evaluación. Desde una segunda terminal en `backend/`:
 
 ```bash
 set -a

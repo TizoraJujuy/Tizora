@@ -35,16 +35,18 @@ class CampaignService {
     private final CampaignRepository campaigns;
     private final SchoolRepository schools;
     private final CampaignImageService images;
+    private final WaitlistService waitlist;
     private final EntityManager entities;
     private final ObjectMapper json;
     private final DevnetVerifier devnet;
     private final Set<String> receiptRefs;
 
-    CampaignService(CampaignRepository campaigns, SchoolRepository schools, CampaignImageService images, EntityManager entities, ObjectMapper json, DevnetVerifier devnet,
+    CampaignService(CampaignRepository campaigns, SchoolRepository schools, CampaignImageService images, WaitlistService waitlist, EntityManager entities, ObjectMapper json, DevnetVerifier devnet,
         @Value("${DEMO_RECEIPT_REFS:DEMO-001}") Set<String> receiptRefs) {
         this.campaigns = campaigns;
         this.schools = schools;
         this.images = images;
+        this.waitlist = waitlist;
         this.entities = entities;
         this.json = json;
         this.devnet = devnet;
@@ -80,7 +82,9 @@ class CampaignService {
         }
         Campaign campaign = new Campaign(UUID.randomUUID(), school, title(input.title()),
             description(input.description()), minor(input.goalMinor()), entities.getReference(AppUser.class, authorId));
+        waitlist.lockQueue();
         entities.persist(campaign);
+        waitlist.assign(campaign);
         return detail(campaign.id);
     }
 
@@ -185,9 +189,9 @@ class CampaignService {
     }
 
     @Transactional
-    WriteResult donate(UUID id, String currency, String netMinor, String acceptedTotal, String key) {
+    WriteResult donate(UUID id, UUID donorId, String currency, String netMinor, String acceptedTotal, String key) {
         Campaign campaign = lock(id);
-        if (key.equals("seed")) {
+        if (key.equals("seed") || key.startsWith(WaitlistService.ASSIGNMENT_KEY_PREFIX)) {
             throw error(HttpStatus.BAD_REQUEST, "INVALID_KEY", "Clave de idempotencia reservada");
         }
         long net = minor(netMinor);
@@ -196,7 +200,8 @@ class CampaignService {
                 "select d from Donation d where d.campaign.id = :id and d.idempotencyKey = :key", Donation.class)
             .setParameter("id", id).setParameter("key", key).getResultStream().findFirst().orElse(null);
         if (existing != null) {
-            if (!"USD".equals(currency) || existing.netUsdMinor != net || existing.totalMinor() != total) {
+            if (existing.donor == null || !donorId.equals(existing.donor.getId()) ||
+                !"USD".equals(currency) || existing.netUsdMinor != net || existing.totalMinor() != total) {
                 throw error(HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT", "La clave ya se usó con otro aporte");
             }
             return new WriteResult(false, donationResult(existing));
@@ -206,15 +211,9 @@ class CampaignService {
         if (Long.parseLong(quote.totalMinor()) != total) {
             throw error(HttpStatus.CONFLICT, "QUOTE_CHANGED", "El total aceptado no coincide con la cotización");
         }
-        long currentCredit = credited(id);
-        Donation donation = new Donation(campaign, net, Long.parseLong(quote.platformFeeMinor()),
-            Long.parseLong(quote.processingFeeMinor()), key);
+        Donation donation = Donation.credit(campaign, entities.getReference(AppUser.class, donorId), net,
+            quote, key, credited(id));
         entities.persist(donation);
-        if (currentCredit + net == campaign.goalMinor) {
-            campaign.status = Campaign.Status.FUNDED;
-        }
-        donation.creditedMinorAfter = currentCredit + net;
-        donation.campaignStatusAfter = campaign.status;
         return new WriteResult(true, donationResult(donation));
     }
 
@@ -352,7 +351,7 @@ class CampaignService {
         }
     }
 
-    private Quote price(String currency, String netMinor) {
+    static Quote price(String currency, String netMinor) {
         if (!"USD".equals(currency)) {
             throw error(HttpStatus.BAD_REQUEST, "INVALID_CURRENCY", "La moneda admitida para los aportes simulados es USD");
         }
@@ -363,7 +362,7 @@ class CampaignService {
             processingFee.toPlainString(), net.add(platformFee).add(processingFee).toPlainString(), "1", "SIMULATED");
     }
 
-    private long minor(String value) {
+    static long minor(String value) {
         if (value == null || !value.matches("[1-9][0-9]{0,17}")) {
             throw error(HttpStatus.BAD_REQUEST, "INVALID_AMOUNT", "Importe inválido en unidades mínimas");
         }
