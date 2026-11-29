@@ -21,6 +21,17 @@ export async function login(email: string, password: string) {
   return sessionSchema.parse(await response.json());
 }
 
+export const roleLabels: Record<Session["user"]["role"], string> = {
+  ADMIN: "Administración",
+  SCHOOL: "Escuela",
+  DONOR: "Donante",
+};
+
+export async function getMe(token: string, signal?: AbortSignal) {
+  const response = await requestApi("/auth/me", { headers: bearer(token), signal });
+  return userSchema.parse(await response.json());
+}
+
 export async function register(input: Registration) {
   const response = await requestApi("/auth/register", { method: "POST", body: JSON.stringify(input) });
   return userSchema.parse(await response.json());
