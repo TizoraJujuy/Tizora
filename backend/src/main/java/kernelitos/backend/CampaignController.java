@@ -13,6 +13,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
@@ -45,8 +47,29 @@ class CampaignController {
     }
 
     @GetMapping("/campaigns")
-    List<Map<String, Object>> campaigns() {
-        return service.list();
+    List<Map<String, Object>> campaigns(@RequestParam(required = false) String q,
+        @RequestParam(required = false) Campaign.Status status) {
+        return service.list(q, status);
+    }
+
+    @PostMapping(path = "/campaigns", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    Map<String, Object> create(@AuthenticationPrincipal Jwt token, @Valid @RequestBody CreateRequest request) {
+        return service.create(UUID.fromString(token.getClaimAsString("schoolId")),
+            UUID.fromString(token.getSubject()), request);
+    }
+
+    @PatchMapping(path = "/campaigns/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    Map<String, Object> update(@PathVariable UUID id, @AuthenticationPrincipal Jwt token,
+        @Valid @RequestBody UpdateRequest request) {
+        return service.update(id, UUID.fromString(token.getClaimAsString("schoolId")), request);
+    }
+
+    @DeleteMapping("/campaigns/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID id, @AuthenticationPrincipal Jwt token) {
+        boolean admin = "ADMIN".equals(token.getClaimAsString("role"));
+        service.delete(id, admin ? null : UUID.fromString(token.getClaimAsString("schoolId")), admin);
     }
 
     @GetMapping("/campaigns/{id}")
@@ -127,6 +150,9 @@ class CampaignController {
         donationRequests.put(address, count + 1);
     }
 
+    record CreateRequest(@NotBlank @Size(max = 80) String title, @Size(max = 2000) String description,
+                         @NotBlank String goalMinor) {}
+    record UpdateRequest(@Size(max = 80) String title, @Size(max = 2000) String description, String goalMinor) {}
     record QuoteRequest(@NotBlank String fiatCurrency, @NotBlank String netUsdMinor) {}
     record DonationRequest(@NotBlank String fiatCurrency, @NotBlank String netUsdMinor,
                            @NotBlank String acceptedTotalMinor) {}

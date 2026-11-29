@@ -14,7 +14,13 @@ class Campaign {
     @ManyToOne(optional = false)
     School school;
     String title;
+    @Column(length = 2000)
     String description;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by", foreignKey = @ForeignKey(name = "fk_campaign_creator"))
+    AppUser createdBy;
+    Instant createdAt;
+    Instant updatedAt;
     long goalMinor;
     @Enumerated(EnumType.STRING)
     Status status;
@@ -24,11 +30,20 @@ class Campaign {
     protected Campaign() {}
 
     Campaign(UUID id, School school) {
+        this(id, school, "30 libros para una escuela rural",
+            "Adquisición y entrega de 30 libros para una escuela rural de Jujuy. Escenario de evaluación con datos de ejemplo.",
+            50_000, null);
+    }
+
+    Campaign(UUID id, School school, String title, String description, long goalMinor, AppUser createdBy) {
         this.id = id;
         this.school = school;
-        this.title = "30 libros para una escuela rural";
-        this.description = "Adquisición y entrega de 30 libros para una escuela rural de Jujuy. Escenario de evaluación con datos de ejemplo.";
-        this.goalMinor = 50_000;
+        this.title = title;
+        this.description = description;
+        this.goalMinor = goalMinor;
+        this.createdBy = createdBy;
+        this.createdAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        this.updatedAt = createdAt;
         this.status = Status.OPEN;
     }
 }
