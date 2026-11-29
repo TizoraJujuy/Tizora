@@ -61,8 +61,8 @@ class CampaignManagementTests extends AuthTestProperties {
             .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id))
             .andExpect(jsonPath("$.length()").value(1));
         http.perform(get(CAMPAIGNS).param("q", "útiles inexistente")).andExpect(jsonPath("$.length()").value(0));
-        http.perform(get(CAMPAIGNS).param("status", "FUNDED")).andExpect(jsonPath("$.length()").value(0));
-        http.perform(get(CAMPAIGNS)).andExpect(jsonPath("$.length()").value(2));
+        http.perform(get(CAMPAIGNS).param("status", "FUNDED")).andExpect(jsonPath("$.length()").value(1));
+        http.perform(get(CAMPAIGNS)).andExpect(jsonPath("$.length()").value(11));
 
         String changes = """
             {"title":"Material para el aula","description":"","goalMinor":"2000"}

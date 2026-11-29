@@ -125,7 +125,7 @@ Ejemplo de respuesta 201, también aplicable a PATCH con los campos actualizados
 
 `DELETE /campaigns/{id}` responde 204 si está `OPEN` y sin aportes. La campaña precargada tiene un aporte seed y se conserva. La edición o eliminación con un estado incompatible devuelve 409 `INVALID_STATE`. Una escuela que intenta operar sobre una campaña ajena recibe 403.
 
-`GET /campaigns?q=biblioteca%20rural&status=OPEN` devuelve un array de `CampaignSummary`. Todas las palabras deben aparecer como subcadenas en el título, la descripción o el nombre de la escuela, sin distinguir mayúsculas ni acentos. Sin parámetros, devuelve todas las campañas.
+`GET /campaigns?q=biblioteca%20rural&status=OPEN` devuelve un array de `CampaignSummary`. Todas las palabras deben aparecer como subcadenas en el título, la descripción o el nombre de la escuela, sin distinguir mayúsculas ni acentos. Sin parámetros, devuelve todas las campañas. Una base de demo recién inicializada incluye diez campañas precargadas de tres escuelas.
 
 `GET /schools` recibe el token Bearer y devuelve, por ejemplo:
 

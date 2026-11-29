@@ -13,6 +13,7 @@ abstract class AuthTestProperties {
     static void authProperties(DynamicPropertyRegistry registry) {
         registry.add("TIZORA_JWT_SECRET", () -> JWT_SECRET);
         registry.add("TIZORA_DEMO_ADMIN_PASSWORD", () -> ADMIN_PASSWORD);
+        registry.add("TIZORA_DEMO_SCHOOL_USERNAME", () -> "school");
         registry.add("TIZORA_DEMO_SCHOOL_PASSWORD", () -> SCHOOL_PASSWORD);
     }
 }

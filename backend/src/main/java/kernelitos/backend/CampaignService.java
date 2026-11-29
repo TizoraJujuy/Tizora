@@ -151,7 +151,14 @@ class CampaignService {
         List<Event> timeline = new ArrayList<>();
         entities.createQuery("select d from Donation d where d.campaign.id = :id and (d.idempotencyKey = 'seed' or d.campaignStatusAfter = :funded)", Donation.class)
             .setParameter("id", id).setParameter("funded", Campaign.Status.FUNDED).getResultList()
-            .forEach(d -> timeline.add(new Event(d.idempotencyKey.equals("seed") ? "OPENED" : "FUNDED", d.creditedAt)));
+            .forEach(d -> {
+                if (d.idempotencyKey.equals("seed")) {
+                    timeline.add(new Event("OPENED", d.creditedAt));
+                }
+                if (d.campaignStatusAfter == Campaign.Status.FUNDED) {
+                    timeline.add(new Event("FUNDED", d.creditedAt));
+                }
+            });
         if (campaign.createdBy != null) {
             timeline.add(new Event("OPENED", campaign.createdAt));
         }

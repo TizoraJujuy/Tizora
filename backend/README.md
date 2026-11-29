@@ -12,7 +12,7 @@ Tizora permite seguir el financiamiento, la compra y la entrega de materiales es
 | Rendición pendiente | El archivo y su SHA-256 están disponibles para `ADMIN` |
 | Rendición publicada | Cualquier persona puede descargar el archivo y comprobar su huella contra la transacción en Explorer |
 
-**Alcance del MVP.** La evaluación usa una campaña de ejemplo, aportes sin movimiento de dinero y comprobantes sintéticos. La publicación en Solana Devnet es real. La huella permite verificar la integridad del archivo publicado.
+**Alcance del MVP.** La evaluación sigue la campaña original de ejemplo dentro de un catálogo de diez campañas. Usa aportes sin movimiento de dinero y comprobantes sintéticos. La publicación en Solana Devnet es real. La huella permite verificar la integridad del archivo publicado.
 
 **Evidencia reproducible.** El [registro de Devnet](../docs/blockchain-contract.md#prueba-en-devnet) incluye el programa, la cuenta, el SHA-256 y la transacción confirmada. La prueba de integración consulta ese registro y verifica que la API sirva los bytes originales.
 
@@ -42,7 +42,9 @@ Editá `.env.evaluation` como archivo de Bash y completá las variables siguient
 | --- | --- |
 | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Conexión y credenciales de PostgreSQL |
 | `TIZORA_DEMO_ADMIN_USERNAME`, `TIZORA_DEMO_ADMIN_PASSWORD` | Usuario y contraseña de `ADMIN`. El nombre predeterminado es `admin` |
-| `TIZORA_DEMO_SCHOOL_USERNAME`, `TIZORA_DEMO_SCHOOL_PASSWORD` | Usuario y contraseña de `SCHOOL`. El nombre predeterminado es `school` |
+| `TIZORA_DEMO_SCHOOL1_USERNAME`, `TIZORA_DEMO_SCHOOL1_PASSWORD` | Cuenta de la escuela original de Jujuy |
+| `TIZORA_DEMO_SCHOOL2_USERNAME`, `TIZORA_DEMO_SCHOOL2_PASSWORD` | Cuenta de la escuela de Salta |
+| `TIZORA_DEMO_SCHOOL3_USERNAME`, `TIZORA_DEMO_SCHOOL3_PASSWORD` | Cuenta de la escuela de Tucumán |
 | `TIZORA_JWT_SECRET` | Secreto de firma HS256 de al menos 32 bytes. Requerido para arrancar. |
 | `TIZORA_CORS_ALLOWED_ORIGIN` | Origen exacto del frontend. Predeterminado `http://localhost:3000` |
 | `TIZORA_DEMO_CAMPAIGN_ID` | UUID del seed. Conservá el mismo valor al reiniciar con la misma base |
@@ -50,7 +52,7 @@ Editá `.env.evaluation` como archivo de Bash y completá las variables siguient
 | `SOLANA_IDL_PATH`, `TIZORA_PROGRAM_ID` | Ruta absoluta al IDL y dirección pública del mismo programa. Requeridos para el flujo de publicación |
 | `SOLANA_RPC_URL` | RPC de Devnet. Predeterminado `https://api.devnet.solana.com` |
 
-El archivo de ejemplo usa `DEMO_ADMIN_PASSWORD`, `DEMO_SCHOOL_PASSWORD` y `FRONTEND_ORIGIN`. Las variables `TIZORA_…` de la tabla permiten personalizar esos valores. Si se omite la contraseña de un rol, el seed no crea ese usuario. Al reiniciar, el seed conserva las cuentas ya creadas.
+La escuela original mantiene compatibilidad con `TIZORA_DEMO_SCHOOL_USERNAME`, `TIZORA_DEMO_SCHOOL_PASSWORD` y `DEMO_SCHOOL_PASSWORD` cuando faltan sus variables numeradas. Cada cuenta escolar requiere configurar su usuario y su contraseña. Las cuentas y las campañas ya guardadas conservan sus datos al reiniciar.
 
 Para **cada evaluación que vaya a publicar en Devnet**, prepará una base vacía y guardá un UUID nuevo en `.env.evaluation`. La cuenta de Solana de la rendición depende de la campaña y la versión. Volver a usar ese par con un JSON diferente provoca un conflicto. Podés generar el UUID con `python3 -c 'import uuid; print(uuid.uuid4())'`.
 
@@ -67,7 +69,7 @@ java -version
 ./mvnw spring-boot:run
 ```
 
-Hibernate prepara las tablas en la base de evaluación. El arranque carga el seed y conserva el progreso si volvés a iniciar con la misma base y el mismo UUID. En otra terminal:
+Hibernate prepara las tablas en la base de evaluación. El arranque carga tres escuelas verificadas y diez campañas, incluida la campaña original. Las campañas tienen distintos porcentajes de avance y una empieza financiada. El seed conserva el progreso si volvés a iniciar con la misma base y el mismo UUID. En otra terminal:
 
 ```bash
 curl -fsS http://localhost:8080/api/v1/health
