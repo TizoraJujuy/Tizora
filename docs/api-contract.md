@@ -221,3 +221,25 @@ Repetir la misma decisión devuelve 200. Cambiar una decisión final o modificar
 ```json
 {"campaignsByStatus":{"OPEN":1,"FUNDED":0,"PURCHASED":0,"DELIVERED":0,"REPORTED":0},"totalCreditedMinor":"45000","currency":"USD"}
 ```
+
+## Editor y revisión de campañas STORY
+
+Las campañas públicas devuelven `publicationStatus: "PUBLISHED"` y mantienen `status` para el estado financiero. El alta anterior sigue creando una campaña pública. STORY usa un alta separada y su meta sale del presupuesto estimado.
+
+| Método y ruta | Rol | Resultado |
+| --- | --- | --- |
+| POST /school/campaigns | SCHOOL verificada | 201 con borrador y `rowVersion: 0`. JSON `title` y `templateKey` opcional (`STORY`). |
+| GET /school/campaigns | SCHOOL verificada | Listado de las campañas STORY propias. |
+| GET /school/campaigns/{id} | SCHOOL propietaria | Detalle privado. |
+| PUT /school/campaigns/{id} | SCHOOL propietaria | Guarda el contenido y reemplaza los recursos con el JSON de edición. |
+| PUT /school/campaigns/{id}/images/{slot} | SCHOOL propietaria | Carga o reemplaza `BANNER`, `DESCRIPTION` o `CLOSING`. |
+| POST /school/campaigns/{id}/images/gallery | SCHOOL propietaria | Agrega una foto, hasta cuatro en galería. |
+| DELETE /school/campaigns/{id}/images/{imageId} | SCHOOL propietaria | Quita una foto. Recibe `rowVersion` como query param. |
+| GET /school/campaigns/{id}/images/{imageId} | SCHOOL propietaria | Bytes privados con `Cache-Control: no-store`. |
+| POST /school/campaigns/{id}/submit | SCHOOL propietaria | Recibe `rowVersion` y pasa a `PENDING_REVIEW`. |
+| GET /admin/campaigns | ADMIN | Lista STORY, con filtro `publicationStatus` opcional. |
+| GET /admin/campaigns/{id} | ADMIN | Detalle privado para revisión. |
+| GET /admin/campaigns/{id}/images/{imageId} | ADMIN | Bytes privados con `Cache-Control: no-store`. |
+| POST /admin/campaigns/{id}/review | ADMIN | Recibe `rowVersion` y `decision` (`APPROVE` o `REQUEST_CHANGES`). Para devolución exige `note`. |
+
+La carga multipart usa `file`, `altText`, `rowVersion` y `caption` opcional. Las escrituras devuelven el detalle actualizado. Una versión desactualizada devuelve 409 `VERSION_CONFLICT`. El detalle privado incluye `reviewNote` y URLs privadas. El detalle público agrega los campos STORY y URLs públicas al aprobar. Las campañas privadas devuelven 404 al consultar públicamente su detalle, sus fotos o una cotización. Ver [modelo y JSON de edición](../backend/campaign-story.md).

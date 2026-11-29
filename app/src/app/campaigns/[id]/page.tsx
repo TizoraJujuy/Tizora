@@ -2,17 +2,21 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, BadgeCheck, ClipboardCheck, ShieldCheck } from "lucide-react";
 import { notFound } from "next/navigation";
 import { DonationForm } from "@/features/donations/DonationForm";
+import { StoryContent, StoryPhoto } from "@/features/stories/StoryContent";
 import { CampaignLoadError } from "@/shared/components/CampaignLoadError";
 import { CampaignProgress } from "@/shared/components/CampaignProgress";
 import { CampaignTimeline } from "@/shared/components/CampaignTimeline";
 import { Card } from "@/shared/components/ui/Card";
 import { getCampaign } from "@/shared/lib/campaigns";
+import { publicStoryImageUrl } from "@/shared/lib/stories";
 
 export default async function CampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const campaign = await getCampaign(id).catch(() => undefined);
   if (campaign === undefined) return <CampaignLoadError />;
   if (campaign === null) notFound();
+  const story = campaign.templateKey === "STORY";
+  const banner = story ? campaign.images?.find((image) => image.slot === "BANNER") : undefined;
 
   return (
     <article className="mx-auto max-w-4xl space-y-6 wrap-anywhere">
@@ -24,6 +28,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
         Volver a campañas
       </Link>
 
+      {banner && <StoryPhoto image={banner} src={publicStoryImageUrl(banner)} />}
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">
@@ -35,9 +40,14 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
           </span>
         </div>
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{campaign.title}</h1>
-        <p className="mt-3 whitespace-pre-line text-muted-foreground">{campaign.description}</p>
+        <p className="mt-3 whitespace-pre-line text-muted-foreground">{story ? campaign.summary : campaign.description}</p>
         <CampaignProgress campaign={campaign} />
       </Card>
+      {story && <StoryContent story={{
+        description: campaign.description, expectedImpact: campaign.expectedImpact ?? null,
+        closingMessage: campaign.closingMessage ?? null, goalMinor: campaign.goalMinor,
+        resources: campaign.resources ?? [], images: campaign.images ?? [],
+      }} />}
 
       {campaign.demo && (
         <DonationForm

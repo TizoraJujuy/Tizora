@@ -18,7 +18,10 @@ export default function AccountPage() {
   if (session.user.role === "ADMIN") return <Card title="Mi cuenta"><Link className="text-primary underline" href="/admin">Abrir administración</Link></Card>;
   return session.user.role === "DONOR"
     ? <MyDonations key={session.user.id} session={session} />
-    : <Card title="Mi cuenta"><Link className="text-primary underline" href="/campaigns">Gestionar campañas</Link></Card>;
+    : <Card title="Mi cuenta"><div className="flex flex-wrap gap-4">
+      <Link className="text-primary underline" href="/campaigns">Gestionar campañas</Link>
+      <Link className="text-primary underline" href="/mi-cuenta/campanas">Crear o editar campañas STORY</Link>
+    </div></Card>;
 }
 
 function MyDonations({ session }: { session: Session }) {

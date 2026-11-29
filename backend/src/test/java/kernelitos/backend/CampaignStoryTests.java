@@ -1,5 +1,6 @@
 package kernelitos.backend;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -9,10 +10,14 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = {
     "spring.datasource.url=${STORY_TEST_DB_URL:jdbc:h2:mem:campaign-story;MODE=PostgreSQL}",
@@ -20,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
     "spring.datasource.password=",
     "SOLANA_IDL_PATH="
 })
+@AutoConfigureMockMvc
 class CampaignStoryTests extends AuthTestProperties {
     @Autowired CampaignStoryService stories;
     @Autowired CampaignService publicCampaigns;
@@ -27,6 +33,58 @@ class CampaignStoryTests extends AuthTestProperties {
     @Autowired CampaignRepository campaigns;
     @Autowired UserRepository users;
     @Autowired WaitlistService waitlist;
+    @Autowired MockMvc http;
+    @Autowired ObjectMapper json;
+    @Autowired JwtService jwt;
+
+    @Test
+    void exposesStoryOnlyAfterAuthenticatedReview() throws Exception {
+        String school = authorization("school");
+        String admin = authorization("admin");
+        String drafts = "/api/v1/school/campaigns";
+        http.perform(get(drafts)).andExpect(status().isUnauthorized());
+        http.perform(get(drafts).header("Authorization", admin)).andExpect(status().isForbidden());
+        var created = http.perform(post(drafts).header("Authorization", school)
+            .contentType("application/json").content("""
+                {"title":"Ventanas para el aula STORY"}
+                """)).andExpect(status().isCreated()).andExpect(jsonPath("$.publicationStatus").value("DRAFT"))
+            .andReturn().getResponse();
+        String id = json.readTree(created.getContentAsString()).required("id").asText();
+        String draft = drafts + "/" + id;
+        String published = "/api/v1/campaigns/" + id;
+        String review = "/api/v1/admin/campaigns/" + id;
+        http.perform(get(published)).andExpect(status().isNotFound());
+        http.perform(put(draft).header("Authorization", school).contentType("application/json").content("""
+            {"rowVersion":0,"title":"Ventanas para el aula STORY","summary":"Resumen",
+            "description":"Historia","expectedImpact":"Mejor iluminación",
+            "resources":[{"name":"Reparación","quantity":2,"unitLabel":"servicio","unitCostMinor":"10000","sortOrder":0}]}
+            """)).andExpect(status().isOk()).andExpect(jsonPath("$.goalMinor").value("20000"));
+        var uploaded = http.perform(multipart(org.springframework.http.HttpMethod.PUT, draft + "/images/BANNER")
+            .file(upload()).param("rowVersion", "1").param("altText", "Ventanas").header("Authorization", school))
+            .andExpect(status().isOk()).andReturn().getResponse();
+        String imageId = json.readTree(uploaded.getContentAsString()).required("images").get(0).required("id").asText();
+        http.perform(get(published + "/images/" + imageId)).andExpect(status().isNotFound());
+        http.perform(get(draft + "/images/" + imageId).header("Authorization", school))
+            .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"));
+        http.perform(post(draft + "/submit").header("Authorization", school)
+            .contentType("application/json").content("{\"rowVersion\":2}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.publicationStatus").value("PENDING_REVIEW"));
+        http.perform(get("/api/v1/admin/campaigns").param("publicationStatus", "PENDING_REVIEW")
+            .header("Authorization", admin)).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id));
+        http.perform(post(review + "/review").header("Authorization", admin)
+            .contentType("application/json").content("{\"rowVersion\":3,\"decision\":\"APPROVE\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.publicationStatus").value("PUBLISHED"));
+        http.perform(get(published)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("OPEN")).andExpect(jsonPath("$.resources[0].subtotalMinor").value("20000"))
+            .andExpect(jsonPath("$.reviewNote").doesNotExist());
+        http.perform(get(published + "/images/" + imageId)).andExpect(status().isOk());
+    }
+
+    private String authorization(String email) {
+        AppUser user = users.findByEmail(email).orElseThrow();
+        UUID schoolId = "school".equals(email) ? DemoSeed.SCHOOL_ID : null;
+        return "Bearer " + jwt.issue(new AuthController.UserView(user.id, user.email, user.name, user.role, schoolId));
+    }
 
     @Test
     void validatesAndPublishesStoryWithoutChangingLegacySeed() throws Exception {

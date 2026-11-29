@@ -3,6 +3,7 @@ package kernelitos.backend;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -40,9 +41,68 @@ class CampaignStoryService {
         return campaign;
     }
 
+    @Transactional(readOnly = true)
+    List<StorySummary> list(UUID actorId, boolean admin, Campaign.PublicationStatus status) {
+        if (admin) {
+            requireAdmin(actorId);
+        } else {
+            schoolActor(actorId);
+        }
+        var query = entities.createQuery("""
+            select c from Campaign c where c.templateKey = 'STORY'
+            and (:admin = true or c.createdBy.id = :actor)
+            and (:filterStatus = false or c.publicationStatus = :status)
+            order by c.updatedAt desc, c.id
+            """, Campaign.class);
+        return query.setParameter("admin", admin).setParameter("actor", actorId)
+            .setParameter("filterStatus", status != null)
+            .setParameter("status", Objects.requireNonNullElse(status, DRAFT))
+            .getResultList().stream().map(this::summary).toList();
+    }
+
+    @Transactional(readOnly = true)
+    StoryDetail detail(UUID id, UUID actorId, boolean admin) {
+        Campaign campaign = readable(id, actorId, admin);
+        String base = admin ? "/api/v1/admin/campaigns/" : "/api/v1/school/campaigns/";
+        return new StoryDetail(campaign.id, campaign.templateKey, campaign.title, campaign.description,
+            campaign.summary, campaign.expectedImpact, campaign.closingMessage, Long.toString(campaign.goalMinor),
+            campaign.publicationStatus, campaign.editorialVersion, campaign.reviewNote, resources(campaign),
+            images.storyLinks(id, base));
+    }
+
+    @Transactional(readOnly = true)
+    CampaignImage image(UUID id, UUID actorId, boolean admin, UUID imageId) {
+        readable(id, actorId, admin);
+        return images.find(id, imageId);
+    }
+
+    static List<ResourceView> resources(Campaign campaign) {
+        return campaign.resources.stream().map(resource -> new ResourceView(resource.id, resource.name,
+            resource.description, resource.quantity, resource.unitLabel, Long.toString(resource.unitCostMinor),
+            Long.toString(resource.subtotalMinor()), resource.sortOrder)).toList();
+    }
+
+    private Campaign readable(UUID id, UUID actorId, boolean admin) {
+        if (admin) {
+            requireAdmin(actorId);
+        }
+        Campaign campaign = campaigns.findById(id).filter(found -> "STORY".equals(found.templateKey))
+            .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "CAMPAIGN_NOT_FOUND", "Campaña inexistente"));
+        if (!admin) {
+            requireOwner(campaign, schoolActor(actorId));
+        }
+        return campaign;
+    }
+
+    private StorySummary summary(Campaign campaign) {
+        return new StorySummary(campaign.id, campaign.title, campaign.publicationStatus,
+            Long.toString(campaign.goalMinor));
+    }
+
     void update(UUID id, UUID actorId, long version, StoryContent content) {
         Campaign campaign = editable(id, actorId, version);
-        if (content.resources().size() > 30) {
+        if (content.resources() == null || content.resources().size() > 30 ||
+            content.resources().stream().anyMatch(Objects::isNull)) {
             throw invalid("El presupuesto admite hasta 30 recursos");
         }
         var resources = content.resources().stream().map(input -> resource(campaign, input)).toList();
@@ -104,10 +164,7 @@ class CampaignStoryService {
     }
 
     void review(UUID id, UUID actorId, long version, boolean approve, String note) {
-        AppUser actor = entities.find(AppUser.class, actorId);
-        if (actor == null || actor.role != AppUser.Role.ADMIN) {
-            throw forbidden();
-        }
+        requireAdmin(actorId);
         Campaign campaign = story(id, version);
         if (campaign.publicationStatus != PENDING_REVIEW) {
             throw stateConflict();
@@ -123,17 +180,28 @@ class CampaignStoryService {
         touch(campaign);
     }
 
+    private void requireAdmin(UUID actorId) {
+        AppUser actor = entities.find(AppUser.class, actorId);
+        if (actor == null || actor.role != AppUser.Role.ADMIN) {
+            throw forbidden();
+        }
+    }
+
     private Campaign editable(UUID id, UUID actorId, long version) {
         AppUser actor = schoolActor(actorId);
         Campaign campaign = story(id, version);
-        if (!campaign.school.getId().equals(actor.school.getId()) ||
-            !campaign.createdBy.getId().equals(actor.id)) {
-            throw forbidden();
-        }
+        requireOwner(campaign, actor);
         if (campaign.publicationStatus != DRAFT && campaign.publicationStatus != CHANGES_REQUESTED) {
             throw stateConflict();
         }
         return campaign;
+    }
+
+    private void requireOwner(Campaign campaign, AppUser actor) {
+        if (!campaign.school.getId().equals(actor.school.getId()) ||
+            !campaign.createdBy.getId().equals(actor.id)) {
+            throw forbidden();
+        }
     }
 
     private Campaign story(UUID id, long version) {
@@ -206,4 +274,11 @@ class CampaignStoryService {
                         List<ResourceInput> resources) {}
     record ResourceInput(String name, String description, int quantity, String unitLabel, String unitCostMinor,
                          int sortOrder) {}
+    record ResourceView(UUID id, String name, String description, int quantity, String unitLabel,
+                        String unitCostMinor, String subtotalMinor, int sortOrder) {}
+    record StorySummary(UUID id, String title, Campaign.PublicationStatus publicationStatus, String goalMinor) {}
+    record StoryDetail(UUID id, String templateKey, String title, String description, String summary,
+                       String expectedImpact, String closingMessage, String goalMinor,
+                       Campaign.PublicationStatus publicationStatus, long rowVersion, String reviewNote,
+                       List<ResourceView> resources, List<CampaignImageService.StoryImage> images) {}
 }

@@ -163,7 +163,15 @@ class CampaignService {
         Campaign campaign = get(id);
         Map<String, Object> response = summary(campaign);
         response.put("description", campaign.description);
-        response.put("images", images.list(id));
+        response.put("images", campaign.templateKey == null
+            ? images.list(id) : images.storyLinks(id, "/api/v1/campaigns/"));
+        if (campaign.templateKey != null) {
+            response.put("templateKey", campaign.templateKey);
+            response.put("summary", campaign.summary);
+            response.put("expectedImpact", campaign.expectedImpact);
+            response.put("closingMessage", campaign.closingMessage);
+            response.put("resources", CampaignStoryService.resources(campaign));
+        }
         List<Event> timeline = new ArrayList<>();
         entities.createQuery("select d from Donation d where d.campaign.id = :id and (d.idempotencyKey = 'seed' or d.campaignStatusAfter = :funded)", Donation.class)
             .setParameter("id", id).setParameter("funded", Campaign.Status.FUNDED).getResultList()
@@ -401,6 +409,8 @@ class CampaignService {
         result.put("creditedMinor", Long.toString(credited(campaign.id)));
         result.put("currency", "USD");
         result.put("status", campaign.status);
+        result.put("publicationStatus", campaign.publicationStatus == null
+            ? Campaign.PublicationStatus.PUBLISHED : campaign.publicationStatus);
         result.put("demo", true);
         result.put("school", Map.of("id", campaign.school.id, "name", campaign.school.name, "region",
             campaign.school.region, "verificationStatus", campaign.school.verificationStatus));

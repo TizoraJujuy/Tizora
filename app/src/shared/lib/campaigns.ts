@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ApiError, requestApi } from "./api";
 import { publishedReport } from "./reports";
+import { publicationStatus, storyImage, storyResource } from "./stories";
 
 export const campaignStatus = z.enum(["OPEN", "FUNDED", "PURCHASED", "DELIVERED", "REPORTED"]);
 
@@ -12,11 +13,18 @@ const campaignSummary = z.object({
   creditedMinor: z.string().regex(/^[0-9]+$/),
   currency: z.literal("USD"),
   status: campaignStatus,
+  publicationStatus: publicationStatus.optional(),
   demo: z.boolean(),
 });
 
 export const campaignDetail = campaignSummary.extend({
   description: z.string().nullable().transform((value) => value ?? ""),
+  templateKey: z.literal("STORY").optional(),
+  summary: z.string().nullable().optional(),
+  expectedImpact: z.string().nullable().optional(),
+  closingMessage: z.string().nullable().optional(),
+  resources: z.array(storyResource).optional(),
+  images: z.array(storyImage).optional().catch(undefined),
   report: publishedReport.nullable().optional(),
   timeline: z.array(z.object({
     type: z.enum(["OPENED", "FUNDED", "PURCHASED", "DELIVERED", "REPORTED"]),

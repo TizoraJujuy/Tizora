@@ -39,6 +39,15 @@ class CampaignImageService {
             .toList();
     }
 
+    List<StoryImage> storyLinks(UUID campaignId, String base) {
+        return entities.createQuery("""
+            select i.id, i.slot, i.position, i.altText, i.caption from CampaignImage i
+            where i.campaign.id = :id order by i.position
+            """, Object[].class).setParameter("id", campaignId).getResultList().stream()
+            .map(row -> new StoryImage((UUID) row[0], (CampaignImage.Slot) row[1], (long) row[2],
+                (String) row[3], (String) row[4], base + campaignId + "/images/" + row[0])).toList();
+    }
+
     CampaignImage get(UUID campaignId, UUID imageId) {
         if (campaigns.findById(campaignId).filter(Campaign::isPublic).isEmpty()) {
             throw imageNotFound();
@@ -172,4 +181,5 @@ class CampaignImageService {
     }
 
     record ImageLink(UUID id, String url) {}
+    record StoryImage(UUID id, CampaignImage.Slot slot, long sortOrder, String altText, String caption, String url) {}
 }
