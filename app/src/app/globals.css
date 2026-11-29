@@ -33,6 +33,7 @@
   --destructive: light-dark(#a11d3b, #ffa1b0);
   --destructive-foreground: light-dark(white, var(--midnight));
   --success: light-dark(#176343, #91dfac);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .dark {
@@ -120,4 +121,15 @@ body {
 .wallet-adapter-modal-button-close:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

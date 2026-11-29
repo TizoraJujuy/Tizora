@@ -41,26 +41,39 @@ export function ReportVerifier({ campaignId, report }: { campaignId: string; rep
       {report ? (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">Compará el SHA-256 del original o de un archivo de tu equipo con la cuenta pública.</p>
-          <Button onClick={() => verify("original")} disabled={busy}>Verificar original</Button>
+          <Button onClick={() => verify("original")} isLoading={busy} disabled={busy}>Verificar original</Button>
           <div className="space-y-2">
             <label htmlFor="local-report" className="block text-sm font-medium">Copia local</label>
-            <input id="local-report" className="block max-w-full text-sm file:me-3 file:rounded-lg file:bg-secondary file:px-3 file:py-2"
+            <input id="local-report" className="block w-full max-w-full rounded-lg border border-border/70 px-2.5 py-1.5 text-sm transition-colors duration-150 hover:border-primary/50 file:me-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-secondary-foreground"
               type="file" disabled={busy} onChange={(event) => {
                 setFile(event.target.files?.[0] ?? null);
                 setStatus(null);
                 setError("");
               }} />
-            <Button variant="outline" disabled={!file || busy} onClick={() => verify("local")}>Verificar copia local</Button>
+            <Button variant="outline" isLoading={busy} disabled={!file || busy} onClick={() => verify("local")}>Verificar copia local</Button>
           </div>
           <a href={`https://explorer.solana.com/tx/${encodeURIComponent(report.signature)}?cluster=devnet`}
-            target="_blank" rel="noreferrer" className="inline-block text-sm font-medium text-primary underline">
+            target="_blank" rel="noreferrer" className="inline-block text-sm font-medium text-primary underline underline-offset-4 transition-opacity duration-150 hover:opacity-80">
             Ver transacción en Explorer
           </a>
           {busy && <p role="status" className="text-sm text-muted-foreground">Verificando rendición…</p>}
-          {status && <p role="status" className={status === "VERIFIED" ? "text-success" : "text-destructive"}>
-            <strong>{status}</strong> {outcomes[status]}
-          </p>}
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {status && (
+            <div
+              role="status"
+              className={`rounded-lg border px-3.5 py-2.5 text-sm ${
+                status === "VERIFIED"
+                  ? "border-success/30 bg-success/10 text-success"
+                  : "border-destructive/30 bg-destructive/10 text-destructive"
+              }`}
+            >
+              <strong className="font-semibold">{status}</strong> {outcomes[status]}
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">
+              {error}
+            </p>
+          )}
         </div>
       ) : <p role="status"><strong>NOT_FOUND</strong> Esta campaña todavía no tiene una rendición pública.</p>}
     </Card>

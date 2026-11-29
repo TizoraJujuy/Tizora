@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowLeft, ArrowRight, BadgeCheck, ClipboardCheck, ShieldCheck } from "lucide-react";
 import { notFound } from "next/navigation";
 import { DonationForm } from "@/features/donations/DonationForm";
 import { CampaignLoadError } from "@/shared/components/CampaignLoadError";
@@ -14,16 +15,30 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
   if (campaign === null) notFound();
 
   return (
-    <article className="max-w-3xl space-y-6 wrap-anywhere">
-      <Link href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
+    <article className="mx-auto max-w-4xl space-y-6 wrap-anywhere">
+      <Link
+        href="/"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+      >
+        <ArrowLeft className="h-4 w-4" />
         Volver a campañas
       </Link>
+
       <Card>
-        <p className="text-sm text-muted-foreground">{campaign.school.name} · {campaign.school.region}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground">
+            {campaign.school.name} · {campaign.school.region}
+          </p>
+          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
+            <BadgeCheck className="h-3.5 w-3.5 text-primary" />
+            Escuela verificada (Demo)
+          </span>
+        </div>
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{campaign.title}</h1>
         <p className="mt-3 whitespace-pre-line text-muted-foreground">{campaign.description}</p>
         <CampaignProgress campaign={campaign} />
       </Card>
+
       {campaign.demo && (
         <DonationForm
           key={campaign.id}
@@ -32,15 +47,52 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
           remainingMinor={String(BigInt(campaign.goalMinor) - BigInt(campaign.creditedMinor))}
         />
       )}
+
       <CampaignTimeline timeline={campaign.timeline} />
-      <div className="flex flex-wrap gap-4 text-sm font-medium text-primary">
-        <Link href={`/campaigns/${campaign.id}/verify`} className="hover:underline">
-          Verificar rendición
-        </Link>
-        {campaign.demo && (
-          <Link href={`/campaigns/${campaign.id}/operations`} className="hover:underline">
-            Operaciones de la demo
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card className="flex flex-col justify-between">
+          <div>
+            <div className="flex items-center gap-2 text-primary">
+              <ShieldCheck className="h-5 w-5" />
+              <h2 className="text-base font-semibold text-foreground">
+                Verificación pública on-chain
+              </h2>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Descargá el archivo de rendición, calculá su huella SHA-256 y comparala contra el registro en Solana Devnet.
+            </p>
+          </div>
+          <Link
+            href={`/campaigns/${campaign.id}/verify`}
+            className="mt-4 inline-flex min-h-10 w-fit items-center gap-1.5 rounded-lg border border-border/70 px-4 text-sm font-medium text-primary transition-colors hover:bg-muted"
+          >
+            Verificar rendición
+            <ArrowRight className="h-4 w-4" />
           </Link>
+        </Card>
+
+        {campaign.demo && (
+          <Card className="flex flex-col justify-between">
+            <div>
+              <div className="flex items-center gap-2 text-primary">
+                <ClipboardCheck className="h-5 w-5" />
+                <h2 className="text-base font-semibold text-foreground">
+                  Operaciones de la demo
+                </h2>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Registrá la compra como Administración (`ADMIN`), confirmá la entrega como Escuela (`SCHOOL`) y generá la rendición.
+              </p>
+            </div>
+            <Link
+              href={`/campaigns/${campaign.id}/operations`}
+              className="mt-4 inline-flex min-h-10 w-fit items-center gap-1.5 rounded-lg border border-border/70 px-4 text-sm font-medium text-primary transition-colors hover:bg-muted"
+            >
+              Ir a operaciones
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Card>
         )}
       </div>
     </article>

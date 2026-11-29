@@ -15,7 +15,7 @@ export function Card({
 }: CardProps) {
   return (
     <div
-      className={`rounded-xl border border-border bg-background p-6 shadow-sm ${className}`}
+      className={`rounded-xl border border-border/60 bg-background/95 p-6 shadow-[0_1px_2px_rgba(52,36,109,0.06)] ${className}`}
     >
       {(title || description) && (
         <div className="mb-4">

@@ -12,9 +12,13 @@ export function CampaignTimeline({ timeline }: Pick<CampaignDetail, "timeline">)
       {timeline.length === 0 ? (
         <p className="text-sm text-muted-foreground">Todavía no hay novedades.</p>
       ) : (
-        <ol className="space-y-4 border-s border-border ps-4">
+        <ol className="relative space-y-4 border-s border-border/70 ps-5">
           {timeline.map(({ type, at }) => (
-            <li key={`${type}-${at}`}>
+            <li key={`${type}-${at}`} className="relative">
+              <span
+                aria-hidden="true"
+                className="absolute -start-[25px] top-1.5 h-2.5 w-2.5 rounded-full bg-primary ring-4 ring-background"
+              />
               <p className="font-medium">{type === "OPENED" ? "Apertura de la campaña" : campaignStatusLabels[type]}</p>
               <time dateTime={at} className="text-sm text-muted-foreground">
                 {dateFormatter.format(new Date(at))}

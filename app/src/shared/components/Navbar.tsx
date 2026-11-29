@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Coins, History, LayoutDashboard, Sparkles } from "lucide-react";
-import { WalletButton } from "@/features/auth";
+import { BookOpenCheck, Coins, Compass, ShieldCheck } from "lucide-react";
 import { APP_NAME, SOLANA_NETWORK } from "@/shared/lib/constants";
 
 const navLinks = [
-  { href: "/", label: "Inicio", icon: Sparkles },
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/history", label: "Historial", icon: History },
+  { href: "/", label: "Campañas", icon: Compass },
+  { href: "/#como-funciona", label: "Cómo funciona", icon: BookOpenCheck },
+  { href: "/#transparencia", label: "Verificación Devnet", icon: ShieldCheck },
 ];
 
 export function Navbar() {
@@ -37,7 +36,7 @@ export function Navbar() {
                 <Link
                   key={href}
                   href={href}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 ease-out active:scale-[0.98] ${
                     active
                       ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -50,8 +49,6 @@ export function Navbar() {
             })}
           </nav>
         </div>
-
-        <WalletButton />
       </div>
 
       {/* Navegación móvil */}
