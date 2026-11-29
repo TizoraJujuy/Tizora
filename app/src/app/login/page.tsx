@@ -10,7 +10,8 @@ import { Card } from "@/shared/components/ui/Card";
 export default function LoginPage() {
   const { session, loading } = useAuth();
   const router = useRouter();
-  const destination = session?.user.role === "ADMIN" ? "/admin" : "/mi-cuenta";
+  const role = session?.user.role;
+  const destination = role === "ADMIN" ? "/admin" : role === "SCHOOL" ? "/campaigns" : "/mi-cuenta";
 
   useEffect(() => {
     if (session) router.replace(destination);
