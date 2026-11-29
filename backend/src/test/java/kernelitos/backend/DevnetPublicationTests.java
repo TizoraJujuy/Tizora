@@ -32,11 +32,10 @@ import static org.springframework.http.HttpStatus.OK;
     "spring.datasource.username=${TEST_DB_USER:sa}",
     "spring.datasource.password=${TEST_DB_PASSWORD:}",
     "TIZORA_DEMO_ADMIN_USERNAME=admin",
-    "TIZORA_DEMO_ADMIN_PASSWORD=devnet-smoke-admin",
     "TIZORA_DEMO_CAMPAIGN_ID=22222222-2222-4222-8222-222222222222",
     "TIZORA_PROGRAM_ID="
 })
-class DevnetPublicationTests {
+class DevnetPublicationTests extends AuthTestProperties {
     private static final String DEPLOY_SIGNATURE =
         "4kQVEzDjXtnR15LC4d646aqb94kVsoBWKfR3XZxchWAHsutBTFU7KN3uji8sKEndHwniZF6mbHJS5WgQq3Tc3bgg";
 
@@ -75,7 +74,15 @@ class DevnetPublicationTests {
 
         String campaignPath = "/api/v1/campaigns/" + id;
         String reportPath = campaignPath + "/reports/1";
-        var admin = http.withBasicAuth("admin", "devnet-smoke-admin");
+        String token = http.postForObject("/api/v1/auth/login",
+            Map.of("email", "admin", "password", ADMIN_PASSWORD), JsonNode.class).required("token").asText();
+        var admin = new TestRestTemplate();
+        var client = admin.getRestTemplate();
+        client.setUriTemplateHandler(http.getRestTemplate().getUriTemplateHandler());
+        client.getInterceptors().add((request, body, execution) -> {
+            request.getHeaders().setBearerAuth(token);
+            return execution.execute(request, body);
+        });
         assertThat(http.getForEntity(reportPath + "/document", byte[].class).getStatusCode()).isEqualTo(NOT_FOUND);
         assertThat(admin.postForEntity(reportPath + "/confirm", Map.of("signature", DEPLOY_SIGNATURE), JsonNode.class)
             .getStatusCode()).isEqualTo(CONFLICT);

@@ -6,6 +6,8 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.core.env.Environment;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.UUID;
 
 @Component
@@ -16,26 +18,49 @@ class DemoSeed implements ApplicationRunner {
 
     private final EntityManager entities;
     private final UUID campaignId;
+    private final UserRepository users;
+    private final Environment environment;
+    private final PasswordEncoder passwords;
 
-    DemoSeed(EntityManager entities,
+    DemoSeed(EntityManager entities, UserRepository users, Environment environment, PasswordEncoder passwords,
         @Value("${TIZORA_DEMO_CAMPAIGN_ID:" + DEFAULT_CAMPAIGN_ID + "}") UUID campaignId) {
         this.entities = entities;
         this.campaignId = campaignId;
+        this.users = users;
+        this.environment = environment;
+        this.passwords = passwords;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (entities.find(Campaign.class, campaignId) != null) {
-            return;
-        }
         School school = entities.find(School.class, SCHOOL_ID);
         if (school == null) {
             school = new School(SCHOOL_ID, "Escuela Rural de Ejemplo", "Jujuy");
             entities.persist(school);
         }
-        Campaign campaign = new Campaign(campaignId, school);
-        entities.persist(campaign);
-        entities.persist(new Donation(campaign, 45_000, 0, 0, "seed"));
+        if (entities.find(Campaign.class, campaignId) == null) {
+            Campaign campaign = new Campaign(campaignId, school);
+            entities.persist(campaign);
+            entities.persist(new Donation(campaign, 45_000, 0, 0, "seed"));
+        }
+        seedUser(AppUser.Role.ADMIN, "Administración de demo", null);
+        seedUser(AppUser.Role.SCHOOL, school.name, school);
+    }
+
+    private void seedUser(AppUser.Role role, String name, School school) {
+        String prefix = "TIZORA_DEMO_" + role.name();
+        String username = environment.getProperty(prefix + "_USERNAME", role.name().toLowerCase(java.util.Locale.ROOT));
+        String password = environment.getProperty(prefix + "_PASSWORD", environment.getProperty("DEMO_" + role.name() + "_PASSWORD", ""));
+        if (username.isBlank() || password.isBlank()) {
+            return;
+        }
+        String email = AuthController.normalizeEmail(username);
+        AppUser existing = users.findByEmail(email).orElse(null);
+        if (existing == null) {
+            entities.persist(new AppUser(email, name, passwords.encode(password), role, school));
+        } else if (existing.role != role || (school != null && !school.id.equals(existing.school.getId()))) {
+            throw new IllegalStateException("Usuario de demo en conflicto: " + prefix + "_USERNAME");
+        }
     }
 }

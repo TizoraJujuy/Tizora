@@ -4,8 +4,8 @@ Mantener persistencia en `backend/` con JPA. IDs UUID, FKs explícitas y fechas 
 
 | Tabla | Campos mínimos y restricciones |
 | --- | --- |
-| `schools` | `id`, `name`, `region`, `verification_status`. Usar una escuela ficticia. |
-| `users` | `id`, `role` (DONOR, SCHOOL, ADMIN), `school_id` opcional. Configurar credenciales demo por variables y vincular SCHOOL a su institución. |
+| `schools` | `id`, `name`, `region`, `verification_status`. El registro de SCHOOL crea una escuela `PENDING` en la misma transacción que el usuario. La escuela seed conserva `VERIFIED_DEMO`. |
+| `users` | `id`, `email` único (normalizado a minúsculas), `name`, `password_hash` BCrypt, `role` (DONOR, SCHOOL, ADMIN), `school_id` FK para SCHOOL y nulo para los demás roles, `created_at`. Las credenciales demo se configuran por variables de entorno. |
 | `campaigns` | `id`, `school_id`, `title`, `description`, `goal_minor` positivo, `currency` USD, `status`, `created_at`, `funded_at`, `delivery_confirmed_at/by`. |
 | `donations` | `id`, `campaign_id`, `donor_id` opcional, `fiat_currency`, `fiat_amount_minor` total, `net_usd_minor`, `platform_fee_minor`, `processing_fee_minor`, `quote_rate`, `status`, `mode`, `idempotency_key`, datos normalizados y resultado necesarios para replay, `created_at`. UNIQUE (campaign_id, idempotency_key). La firma de liquidación, si se habilita, es única. |
 | `expenses` | `id`, `campaign_id`, `description`, `amount_usd_minor` positivo, `receipt_ref`, `created_at`. P0 registra una compra por campaña. |
