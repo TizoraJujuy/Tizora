@@ -17,6 +17,17 @@ Se puede consultar la campaña, simular un aporte y verificar una rendición sin
 | `blockchain/` | Programa Anchor y cliente de publicación | @MaxDZ-10 |
 | `docs/` | Especificación, contratos y criterios de evaluación | Equipo |
 
+## Equipo
+
+Build Station San Salvador de Jujuy — Dev3pack Global Hackathon:
+
+| Integrante | GitHub | Rol |
+| --- | --- | --- |
+| @dominox45 | [github.com/dominox45](https://github.com/dominox45) | Frontend (`app/` · Next.js, React, TypeScript, Tailwind) |
+| @benitezmauricio | [github.com/benitezmauricio](https://github.com/benitezmauricio) | Backend (`backend/` · Spring Boot, Java, PostgreSQL) |
+| @MaxDZ-10 | [github.com/MaxDZ-10](https://github.com/MaxDZ-10) | Blockchain (`blockchain/` · Rust, Anchor, Solana Devnet) |
+| @LuisMPlus | [github.com/LuisMPlus](https://github.com/LuisMPlus) | Producto, integración y demo |
+
 ## Tecnologías
 
 | Capa | Stack y herramientas |
