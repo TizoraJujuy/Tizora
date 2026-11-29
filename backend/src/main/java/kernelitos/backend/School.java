@@ -18,6 +18,10 @@ class School {
         return id;
     }
 
+    public boolean isVerified() {
+        return "VERIFIED".equals(verificationStatus) || "VERIFIED_DEMO".equals(verificationStatus);
+    }
+
     School(UUID id, String name, String region) {
         this.id = id;
         this.name = name;

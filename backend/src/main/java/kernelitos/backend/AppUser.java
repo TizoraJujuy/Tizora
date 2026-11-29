@@ -32,6 +32,14 @@ class AppUser {
         return id;
     }
 
+    public Role getRole() {
+        return role;
+    }
+
+    public School getSchool() {
+        return school;
+    }
+
     AppUser(String email, String name, String passwordHash, Role role, School school) {
         this.email = email;
         this.name = name;

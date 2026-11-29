@@ -57,6 +57,7 @@ class ApiSecurity {
                     writeError(response, json, 403, "FORBIDDEN", "Permisos insuficientes")))
             .authorizeHttpRequests(rules -> rules
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/v1/school/campaigns", "/api/v1/school/campaigns/**").hasRole("SCHOOL")
                 .requestMatchers(HttpMethod.GET, "/api/v1/health", CAMPAIGNS, CAMPAIGNS + "/**").permitAll()
                 .requestMatchers(HttpMethod.POST, CAMPAIGNS + "/*/donations/quote",
                     "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
