@@ -1,6 +1,5 @@
 """Valida el flujo de Tizora por API y comprueba la integridad de la rendición."""
 import argparse
-import base64
 import hashlib
 import json
 import os
@@ -19,8 +18,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def request(opener, base, path, *, method="GET", user=None, payload=None, headers=None, raw=False):
     headers = dict(headers or {})
     if user:
-        token = base64.b64encode(f"{user[0]}:{user[1]}".encode()).decode()
-        headers["Authorization"] = f"Basic {token}"
+        headers["Authorization"] = f"Bearer {user}"
     data = None
     if payload is not None:
         data = json.dumps(payload).encode()
@@ -47,6 +45,12 @@ def credentials(role, default):
     return username, password
 
 
+def login(opener, base, role, default):
+    email, password = credentials(role, default)
+    return request(opener, base, "/auth/login", method="POST",
+                   payload={"email": email, "password": password})["token"]
+
+
 def run(args):
     opener = urllib.request.build_opener(NoRedirect())
     base = args.api.rstrip("/")
@@ -58,7 +62,7 @@ def run(args):
     state = current["status"]
     dollars, cents = divmod(int(current["creditedMinor"]), 100)
     print(f"Campaña {current['id']} · {state} · USD {dollars},{cents:02} acreditados")
-    admin = credentials("ADMIN", "admin")
+    admin = login(opener, base, "ADMIN", "admin")
 
     if args.signature:
         if state not in ("DELIVERED", "REPORTED"):
@@ -78,8 +82,8 @@ def run(args):
                 raise ValueError("Se esperaba una cotización simulada de USD 53,50.")
             payload = {**donation, "acceptedTotalMinor": quote["totalMinor"]}
             headers = {"Idempotency-Key": "ensayo-backend-v1"}
-            credited = request(opener, base, campaign + "/donations", method="POST", payload=payload, headers=headers)
-            replay = request(opener, base, campaign + "/donations", method="POST", payload=payload, headers=headers)
+            credited = request(opener, base, campaign + "/donations", method="POST", user=admin, payload=payload, headers=headers)
+            replay = request(opener, base, campaign + "/donations", method="POST", user=admin, payload=payload, headers=headers)
             if replay != credited or credited["creditedMinor"] != "50000":
                 raise ValueError("El aporte o su reintento no coincide con el guion.")
             state = credited["campaignStatus"]
@@ -90,7 +94,7 @@ def run(args):
             state = request(opener, base, campaign + "/expenses", method="POST", user=admin, payload=expense)["status"]
             print(f"Compra registrada por ADMIN · {state}")
         if state == "PURCHASED":
-            school = credentials("SCHOOL", "school")
+            school = login(opener, base, "SCHOOL", "school")
             state = request(opener, base, campaign + "/delivery", method="POST", user=school)["status"]
             print(f"Entrega confirmada por SCHOOL · {state}")
         if state not in ("DELIVERED", "REPORTED"):

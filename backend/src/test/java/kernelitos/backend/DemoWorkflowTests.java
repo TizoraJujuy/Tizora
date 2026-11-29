@@ -7,8 +7,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import java.security.MessageDigest;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -22,19 +20,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     "spring.datasource.username=${TEST_DB_USER:sa}",
     "spring.datasource.password=${TEST_DB_PASSWORD:}",
     "TIZORA_DEMO_ADMIN_USERNAME=demo-admin",
-    "TIZORA_DEMO_ADMIN_PASSWORD=test-admin",
     "TIZORA_DEMO_SCHOOL_USERNAME=demo-school",
-    "TIZORA_DEMO_SCHOOL_PASSWORD=test-school",
     "TIZORA_DEMO_CAMPAIGN_ID=22222222-2222-4222-8222-222222222222",
     "TIZORA_CORS_ALLOWED_ORIGIN=https://frontend.example",
     "DEMO_RECEIPT_REFS=DEMO-001",
     "SOLANA_IDL_PATH="
 })
 @AutoConfigureMockMvc
-class DemoWorkflowTests {
+class DemoWorkflowTests extends AuthTestProperties {
     private static final String PATH = "/api/v1/campaigns/" + DemoSeed.CAMPAIGN_ID;
-    private static final String ADMIN = basic("demo-admin:test-admin");
-    private static final String SCHOOL = basic("demo-school:test-school");
+    private String ADMIN;
+    private String SCHOOL;
     private static final String DONATION = """
         {"fiatCurrency":"USD","netUsdMinor":"5000","acceptedTotalMinor":"5350"}
         """;
@@ -42,6 +38,7 @@ class DemoWorkflowTests {
         {"description":"30 libros","amountUsdMinor":"50000","receiptRef":"DEMO-001"}
         """;
 
+    @Autowired com.fasterxml.jackson.databind.ObjectMapper json;
     @Autowired MockMvc http;
     @Autowired TestRestTemplate liveHttp;
     @Autowired DemoSeed seed;
@@ -50,6 +47,8 @@ class DemoWorkflowTests {
     @Test
     void campaignMovesFromSeedToReportWithStableBytes() throws Exception {
         seed.run(null);
+        ADMIN = login("demo-admin", ADMIN_PASSWORD);
+        SCHOOL = login("demo-school", SCHOOL_PASSWORD);
         assertThat(liveHttp.getForEntity("/api/v1/health", String.class).getBody()).isEqualTo("{\"status\":\"UP\"}");
         http.perform(options(PATH + "/expenses").header("Origin", "https://frontend.example")
             .header("Access-Control-Request-Method", "POST")
@@ -60,6 +59,38 @@ class DemoWorkflowTests {
         http.perform(get(PATH)).andExpect(jsonPath("$.creditedMinor").value("45000"))
             .andExpect(jsonPath("$.status").value("OPEN"));
         http.perform(get("/api/v1/campaigns/00000000-0000-0000-0000-000000000000")).andExpect(status().isNotFound());
+        http.perform(get("/api/v1/auth/me")).andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.requestId").isNotEmpty());
+        http.perform(get("/api/v1/auth/me").header("Authorization", SCHOOL)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.role").value("SCHOOL"))
+            .andExpect(jsonPath("$.schoolId").value(DemoSeed.SCHOOL_ID.toString()));
+        http.perform(post(PATH + "/donations").contentType("application/json").content(DONATION))
+            .andExpect(status().isUnauthorized());
+        var registration = java.util.Map.of("role", "SCHOOL", "email", "other@example.test",
+            "name", "Otra escuela", "schoolName", "Escuela de prueba", "region", "Jujuy",
+            "password", SCHOOL_PASSWORD);
+        http.perform(post("/api/v1/auth/register").contentType("application/json")
+            .content(json.writeValueAsString(registration))).andExpect(status().isCreated());
+        http.perform(post("/api/v1/auth/register").contentType("application/json")
+            .content(json.writeValueAsString(registration))).andExpect(status().isConflict());
+        var donorRegistration = new java.util.HashMap<>(registration);
+        donorRegistration.put("role", "ADMIN");
+        donorRegistration.put("email", "donor@example.test");
+        http.perform(post("/api/v1/auth/register").contentType("application/json")
+            .content(json.writeValueAsString(donorRegistration))).andExpect(status().isForbidden());
+        donorRegistration.put("role", "DONOR");
+        http.perform(post("/api/v1/auth/register").contentType("application/json")
+            .content(json.writeValueAsString(donorRegistration))).andExpect(status().isCreated())
+            .andExpect(jsonPath("$.role").value("DONOR"))
+            .andExpect(jsonPath("$.schoolId").isEmpty());
+        String donor = login("DONOR@example.test", SCHOOL_PASSWORD);
+        http.perform(post(PATH + "/expenses").header("Authorization", donor).contentType("application/json")
+            .content(EXPENSE)).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        http.perform(post(PATH + "/delivery")).andExpect(status().isUnauthorized());
+        http.perform(get("/api/v1/auth/me").header("Authorization", "Bearer invalid"))
+            .andExpect(status().isUnauthorized());
+        String other = login("other@example.test", SCHOOL_PASSWORD);
+        http.perform(post(PATH + "/delivery").header("Authorization", other)).andExpect(status().isForbidden());
         http.perform(post(PATH + "/delivery").header("Authorization", SCHOOL)).andExpect(status().isConflict());
         http.perform(post(PATH + "/donations/quote").contentType("application/json").content(DONATION))
             .andExpect(jsonPath("$.platformFeeMinor").value("200"))
@@ -108,11 +139,14 @@ class DemoWorkflowTests {
     }
 
     private int donate(String payload) throws Exception {
-        return http.perform(post(PATH + "/donations").header("Idempotency-Key", "demo-flow")
+        return http.perform(post(PATH + "/donations").header("Idempotency-Key", "demo-flow").header("Authorization", ADMIN)
             .contentType("application/json").content(payload)).andReturn().getResponse().getStatus();
     }
 
-    private static String basic(String credentials) {
-        return "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
+    private String login(String email, String password) throws Exception {
+        String body = json.writeValueAsString(java.util.Map.of("email", email, "password", password));
+        var response = http.perform(post("/api/v1/auth/login").contentType("application/json").content(body))
+            .andExpect(status().isOk()).andReturn().getResponse();
+        return "Bearer " + json.readTree(response.getContentAsString()).required("token").asText();
     }
 }
