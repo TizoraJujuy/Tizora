@@ -8,7 +8,11 @@ Prefijo `/api/v1`. JSON y UTF-8 salvo la descarga de rendición. UUID canónico 
 | POST /auth/register | Público | 201 `UserView` |
 | POST /auth/login | Público | 200 `{token, user}` |
 | GET /auth/me | Bearer | 200 `UserView` |
-| GET /campaigns | Público | 200 array de `CampaignSummary` |
+| GET /campaigns | Público | `q` y `status` opcionales → 200 array de `CampaignSummary` |
+| POST /campaigns | SCHOOL verificada | JSON `title`, `goalMinor`, `description` opcional → 201 `CampaignDetail` |
+| PATCH /campaigns/{id} | SCHOOL dueña | JSON con campos opcionales → 200 `CampaignDetail` |
+| DELETE /campaigns/{id} | SCHOOL dueña o ADMIN | Sin body → 204 sin contenido |
+| GET /schools | ADMIN o SCHOOL | 200 array de escuelas |
 | GET /campaigns/{id} | Público | 200 `CampaignDetail` |
 | POST /campaigns/{id}/donations/quote | Público, con límite | `DonationInput` → 200 `DonationQuote` |
 | POST /campaigns/{id}/donations | Bearer, con límite | `DonationInput`, `acceptedTotalMinor` y header `Idempotency-Key` → 201 `DonationResult`, 200 en repetición válida |
@@ -89,4 +93,42 @@ La respuesta 201 tiene el mismo formato que la respuesta 200 de `GET /auth/me`. 
 
 ```json
 {"token":"<jwt>","user":{"id":"33333333-3333-4333-8333-333333333333","email":"escuela@example.test","name":"Representante de demo","role":"SCHOOL","schoolId":"44444444-4444-4444-8444-444444444444"}}
+```
+
+## Gestión y búsqueda de campañas
+
+`POST /campaigns` crea una campaña `OPEN` con la escuela del token y cero acreditado. La escuela debe tener estado `VERIFIED` o `VERIFIED_DEMO`. El título tiene entre 3 y 80 caracteres después de quitar espacios exteriores. La descripción tiene hasta 2000 caracteres y la meta es un entero positivo en centavos de USD, de hasta 18 dígitos.
+
+```json
+{"title":"Biblioteca para el aula","goalMinor":"35000","description":"Libros para la sala de lectura."}
+```
+
+Ejemplo de respuesta 201, también aplicable a PATCH con los campos actualizados:
+
+```json
+{
+  "id":"1cafe660-5f30-4a6b-bcf7-e65c97edda76",
+  "title":"Biblioteca para el aula",
+  "description":"Libros para la sala de lectura.",
+  "school":{"id":"11111111-1111-4111-8111-111111111111","name":"Escuela Rural de Ejemplo","region":"Jujuy","verificationStatus":"VERIFIED_DEMO"},
+  "goalMinor":"35000",
+  "creditedMinor":"0",
+  "currency":"USD",
+  "status":"OPEN",
+  "demo":true,
+  "timeline":[{"type":"OPENED","at":"2026-11-28T22:00:00Z"}],
+  "report":null
+}
+```
+
+`PATCH /campaigns/{id}` acepta, por ejemplo, `{"title":"Biblioteca para dos aulas","description":""}`. Los campos omitidos o nulos conservan su valor. Una descripción vacía la limpia. Solo se edita en `OPEN`. Un cambio de meta requiere que la campaña no tenga aportes registrados.
+
+`DELETE /campaigns/{id}` responde 204 si está `OPEN` y sin aportes. La campaña precargada tiene un aporte seed y se conserva. La edición o eliminación con un estado incompatible devuelve 409 `INVALID_STATE`. Una escuela que intenta operar sobre una campaña ajena recibe 403.
+
+`GET /campaigns?q=biblioteca%20rural&status=OPEN` devuelve un array de `CampaignSummary`. Todas las palabras deben aparecer como subcadenas en el título, la descripción o el nombre de la escuela, sin distinguir mayúsculas ni acentos. Sin parámetros, devuelve todas las campañas.
+
+`GET /schools` recibe el token Bearer y devuelve, por ejemplo:
+
+```json
+[{"id":"11111111-1111-4111-8111-111111111111","name":"Escuela Rural de Ejemplo","region":"Jujuy","verificationStatus":"VERIFIED_DEMO"}]
 ```

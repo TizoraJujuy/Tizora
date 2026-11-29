@@ -12,7 +12,13 @@ import java.math.RoundingMode;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.text.Normalizer;
+import java.util.Locale;
+import java.util.regex.Pattern;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Objects;
+import org.springframework.data.domain.Sort;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -25,23 +31,117 @@ import static kernelitos.backend.ApiError.error;
 @Service
 @Transactional(readOnly = true)
 class CampaignService {
+    private static final Pattern MARKS = Pattern.compile("\\p{M}+");
     private final CampaignRepository campaigns;
+    private final SchoolRepository schools;
     private final EntityManager entities;
     private final ObjectMapper json;
     private final DevnetVerifier devnet;
     private final Set<String> receiptRefs;
 
-    CampaignService(CampaignRepository campaigns, EntityManager entities, ObjectMapper json, DevnetVerifier devnet,
+    CampaignService(CampaignRepository campaigns, SchoolRepository schools, EntityManager entities, ObjectMapper json, DevnetVerifier devnet,
         @Value("${DEMO_RECEIPT_REFS:DEMO-001}") Set<String> receiptRefs) {
         this.campaigns = campaigns;
+        this.schools = schools;
         this.entities = entities;
         this.json = json;
         this.devnet = devnet;
         this.receiptRefs = receiptRefs;
     }
 
-    List<Map<String, Object>> list() {
-        return campaigns.findAll().stream().map(this::summary).toList();
+    List<Map<String, Object>> list(String query, Campaign.Status status) {
+        String[] words = query == null || query.isBlank() ? new String[0] : normalized(query).strip().split("(?U)\\s+");
+        return campaigns.findAll(Sort.by("id")).stream()
+            .filter(campaign -> status == null || campaign.status == status)
+            .filter(campaign -> matches(campaign, words))
+            .map(this::summary).toList();
+    }
+
+    private boolean matches(Campaign campaign, String[] words) {
+        if (words.length == 0) {
+            return true;
+        }
+        String searchable = normalized(campaign.title + " " +
+            Objects.toString(campaign.description, "") + " " + campaign.school.name);
+        return Arrays.stream(words).allMatch(searchable::contains);
+    }
+
+    private String normalized(String value) {
+        return MARKS.matcher(Normalizer.normalize(value, Normalizer.Form.NFD)).replaceAll("").toLowerCase(Locale.ROOT);
+    }
+
+    @Transactional
+    Map<String, Object> create(UUID schoolId, UUID authorId, CampaignController.CreateRequest input) {
+        School school = schools.findById(schoolId).orElseThrow(this::forbidden);
+        if (!Set.of("VERIFIED", "VERIFIED_DEMO").contains(school.verificationStatus)) {
+            throw error(HttpStatus.FORBIDDEN, "FORBIDDEN", "La escuela debe estar verificada");
+        }
+        Campaign campaign = new Campaign(UUID.randomUUID(), school, title(input.title()),
+            description(input.description()), minor(input.goalMinor()), entities.getReference(AppUser.class, authorId));
+        entities.persist(campaign);
+        return detail(campaign.id);
+    }
+
+    @Transactional
+    Map<String, Object> update(UUID id, UUID schoolId, CampaignController.UpdateRequest input) {
+        Campaign campaign = lock(id);
+        requireOwner(campaign, schoolId);
+        requireStatus(campaign, Campaign.Status.OPEN);
+        if (input.goalMinor() != null) {
+            long goal = minor(input.goalMinor());
+            if (goal != campaign.goalMinor && hasDonations(id)) {
+                throw error(HttpStatus.CONFLICT, "INVALID_STATE", "La meta solo se puede cambiar antes del primer aporte");
+            }
+            campaign.goalMinor = goal;
+        }
+        if (input.title() != null) {
+            campaign.title = title(input.title());
+        }
+        if (input.description() != null) {
+            campaign.description = description(input.description());
+        }
+        campaign.updatedAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        return detail(id);
+    }
+
+    @Transactional
+    void delete(UUID id, UUID schoolId, boolean admin) {
+        Campaign campaign = lock(id);
+        if (!admin) {
+            requireOwner(campaign, schoolId);
+        }
+        requireStatus(campaign, Campaign.Status.OPEN);
+        if (hasDonations(id)) {
+            throw error(HttpStatus.CONFLICT, "INVALID_STATE", "La campaña tiene aportes registrados");
+        }
+        entities.remove(campaign);
+    }
+
+    private boolean hasDonations(UUID id) {
+        return !entities.createQuery("select d.id from Donation d where d.campaign.id = :id", UUID.class)
+            .setParameter("id", id).setMaxResults(1).getResultList().isEmpty();
+    }
+
+    private void requireOwner(Campaign campaign, UUID schoolId) {
+        if (!campaign.school.getId().equals(schoolId)) {
+            throw forbidden();
+        }
+    }
+
+    private ApiError forbidden() {
+        return error(HttpStatus.FORBIDDEN, "FORBIDDEN", "Permisos insuficientes");
+    }
+
+    private String title(String value) {
+        String title = value.strip();
+        if (title.length() < 3) {
+            throw error(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "El título debe tener entre 3 y 80 caracteres");
+        }
+        return title;
+    }
+
+    private String description(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     Map<String, Object> detail(UUID id) {
@@ -52,6 +152,9 @@ class CampaignService {
         entities.createQuery("select d from Donation d where d.campaign.id = :id and (d.idempotencyKey = 'seed' or d.campaignStatusAfter = :funded)", Donation.class)
             .setParameter("id", id).setParameter("funded", Campaign.Status.FUNDED).getResultList()
             .forEach(d -> timeline.add(new Event(d.idempotencyKey.equals("seed") ? "OPENED" : "FUNDED", d.creditedAt)));
+        if (campaign.createdBy != null) {
+            timeline.add(new Event("OPENED", campaign.createdAt));
+        }
         expense(id).forEach(e -> timeline.add(new Event("PURCHASED", e.createdAt)));
         if (campaign.deliveryConfirmedAt != null) {
             timeline.add(new Event("DELIVERED", campaign.deliveryConfirmedAt));

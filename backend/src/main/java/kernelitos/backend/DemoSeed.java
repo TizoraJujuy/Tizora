@@ -44,8 +44,16 @@ class DemoSeed implements ApplicationRunner {
             entities.persist(campaign);
             entities.persist(new Donation(campaign, 45_000, 0, 0, "seed"));
         }
+        seedSchool(UUID.fromString("11111111-1111-4111-8111-111111111112"), "Escuela del Valle", "Salta");
+        seedSchool(UUID.fromString("11111111-1111-4111-8111-111111111113"), "Escuela del Monte", "Tucumán");
         seedUser(AppUser.Role.ADMIN, "Administración de demo", null);
         seedUser(AppUser.Role.SCHOOL, school.name, school);
+    }
+
+    private void seedSchool(UUID id, String name, String region) {
+        if (entities.find(School.class, id) == null) {
+            entities.persist(new School(id, name, region));
+        }
     }
 
     private void seedUser(AppUser.Role role, String name, School school) {
