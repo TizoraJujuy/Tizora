@@ -36,9 +36,9 @@ function WalletAddressBadge({
   };
 
   return (
-    <div className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/50 p-1 pl-2.5 text-xs text-muted-foreground">
-      <Wallet className="h-3.5 w-3.5 text-primary" />
-      <span className="font-mono text-foreground">{label}</span>
+    <div className="inline-flex min-w-0 items-center gap-1.5 rounded-lg border border-chrome-outline bg-[var(--chrome-hover)] p-1 pl-2.5 text-xs text-chrome-muted">
+      <Wallet className="h-3.5 w-3.5 shrink-0 text-chrome" />
+      <span title={label} className="truncate font-mono text-chrome">{label}</span>
 
       {typeof balance === "number" && (
         <span className="hidden tabular-nums sm:inline">
@@ -48,16 +48,16 @@ function WalletAddressBadge({
       {isError && <span className="hidden sm:inline">· RPC error</span>}
 
       {address && (
-        <div className="ml-1 flex items-center gap-0.5 border-l border-border/60 pl-1">
+        <div className="ml-1 flex shrink-0 items-center gap-0.5 border-l border-chrome-outline pl-1">
           <button
             type="button"
             onClick={handleCopy}
-            className="rounded p-1 text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+            className="chrome-control rounded p-1 text-chrome"
             title="Copiar dirección completa"
             aria-label="Copiar dirección completa"
           >
             {copied ? (
-              <Check className="h-3.5 w-3.5 text-success" />
+              <Check className="h-3.5 w-3.5" />
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
@@ -66,7 +66,7 @@ function WalletAddressBadge({
             href={getExplorerUrl(address, "address")}
             target="_blank"
             rel="noreferrer"
-            className="rounded p-1 text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+            className="chrome-control rounded p-1 text-chrome"
             title="Ver en Solana Explorer (Devnet)"
             aria-label="Ver en Solana Explorer"
           >
@@ -120,7 +120,7 @@ function PrivyWalletConnectButton() {
     return (
       <div
         aria-hidden="true"
-        className="inline-flex h-10 w-40 items-center justify-center rounded-lg bg-muted/70 text-xs font-medium text-muted-foreground"
+        className="inline-flex h-10 w-40 items-center justify-center rounded-lg bg-[var(--chrome-hover)] text-xs font-medium text-chrome-muted"
       >
         Cargando...
       </div>
@@ -176,7 +176,7 @@ export function WalletConnectButton() {
     return (
       <div
         aria-hidden="true"
-        className="inline-flex h-10 w-36 items-center justify-center rounded-lg bg-muted/70 text-xs font-medium text-muted-foreground"
+        className="inline-flex h-10 w-36 items-center justify-center rounded-lg bg-[var(--chrome-hover)] text-xs font-medium text-chrome-muted"
       >
         Conectar wallet
       </div>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 import { roleLabels } from "./auth";
 
-const style = "inline-flex min-h-11 items-center px-2 text-sm font-semibold text-primary hover:underline";
+const style = "inline-flex min-h-11 items-center px-2 text-sm font-semibold text-chrome hover:underline";
 
 export function AccountLinks() {
   const { session, setSession, loading } = useAuth();

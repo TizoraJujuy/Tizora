@@ -1,0 +1,67 @@
+/* Tizora Light — tokens oficiales de interfaz */
+:root {
+  color-scheme: light;
+  --header-bg: #24183F;
+  --header-text: #FFFFFF;
+  --header-muted: #F7F1F5;
+  --footer-bg: var(--header-bg);
+  --chrome-outline: rgb(255 255 255 / 56%);
+  --chrome-hover: rgb(255 255 255 / 12%);
+  --chrome-active: rgb(255 255 255 / 20%);
+  --heading: #34246D;
+  --focus: #633874;
+  --control-border: #97678C;
+  --progress-track: #E8DFE9;
+  --progress-fill: #633874;
+  --primary: #34246D;
+  --primary-hover: #2A1C59;
+  --secondary: #633874;
+  --accent: #97678C;
+  --rose: #BF96A5;
+  --background: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-soft: #F7F1F5;
+  --border: #E8DFE9;
+  --text-primary: #24212C;
+  --text-secondary: #625B6B;
+  --text-on-primary: #FFFFFF;
+  --success: #166B49;
+  --tizora-success-bg: #E8F5ED;
+  --warning: #855510;
+  --tizora-warning-bg: #FFF4DC;
+  --error: #A62D41;
+  --tizora-error-bg: #FDECEF;
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --shadow-card: 0 4px 20px rgb(52 36 109 / 6%);
+}
+
+/* Tizora Obsidian — tema oscuro oficial */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #111018;
+  --surface: #1C1927;
+  --surface-soft: #292336;
+  --border: #493F58;
+  --control-border: #887A9D;
+  --primary: #C5ACD8;
+  --primary-hover: #D9C6E8;
+  --secondary: #C5ACD8;
+  --accent: #C5ACD8;
+  --rose: #BF96A5;
+  --brand-deep: #633874;
+  --heading: #F5F2FA;
+  --text-primary: #F5F2FA;
+  --text-secondary: #C4B8CE;
+  --text-on-primary: #111018;
+  --focus: #C5ACD8;
+  --progress-track: #292336;
+  --progress-fill: #C5ACD8;
+  --success: #83DDB2;
+  --tizora-success-bg: #19352B;
+  --warning: #F3CB82;
+  --tizora-warning-bg: #392D20;
+  --error: #FFA0AD;
+  --tizora-error-bg: #40232D;
+  --shadow-card: 0 4px 20px rgb(0 0 0 / 18%);
+}

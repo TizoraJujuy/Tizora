@@ -11,6 +11,7 @@ import {
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster, toast } from "sonner";
+import { useTheme } from "@/shared/hooks/useTheme";
 import { PRIVY_APP_ID, SOLANA_RPC_URL } from "@/shared/lib/constants";
 
 interface WalletProviderProps {
@@ -18,6 +19,7 @@ interface WalletProviderProps {
 }
 
 export function WalletProvider({ children }: WalletProviderProps) {
+  const theme = useTheme();
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -55,7 +57,7 @@ export function WalletProvider({ children }: WalletProviderProps) {
       >
         <WalletModalProvider>
           {children}
-          <Toaster richColors position="bottom-right" />
+          <Toaster theme={theme} className="tizora-toaster" richColors position="bottom-right" />
         </WalletModalProvider>
       </SolanaWalletProvider>
     </ConnectionProvider>
@@ -69,8 +71,8 @@ export function WalletProvider({ children }: WalletProviderProps) {
           config={{
             loginMethods: ["email", "google", "wallet"],
             appearance: {
-              theme: "light",
-              accentColor: "#633874",
+              theme,
+              accentColor: theme === "dark" ? "#C5ACD8" : "#633874",
               walletChainType: "solana-only",
               showWalletLoginFirst: false,
             },
