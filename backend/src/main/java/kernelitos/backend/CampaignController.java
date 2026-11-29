@@ -93,7 +93,12 @@ class CampaignController {
             throw ApiError.error(HttpStatus.BAD_REQUEST, "INVALID_KEY",
                 "Indicá una sola clave de idempotencia válida");
         }
-        return response(service.donate(id, UUID.fromString(donor.getSubject()), request.fiatCurrency(),
+        if (donor != null && !"DONOR".equals(donor.getClaimAsString("role"))) {
+            throw ApiError.error(HttpStatus.FORBIDDEN, "FORBIDDEN",
+                "Solo los donantes pueden registrar aportes identificados");
+        }
+        UUID donorId = donor != null ? UUID.fromString(donor.getSubject()) : null;
+        return response(service.donate(id, donorId, request.fiatCurrency(),
             request.netUsdMinor(), request.acceptedTotalMinor(), key));
     }
 

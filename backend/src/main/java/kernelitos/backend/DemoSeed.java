@@ -65,13 +65,15 @@ class DemoSeed implements ApplicationRunner {
             "Equipamiento deportivo para las clases al aire libre.", 45_000, 38_250);
 
         seedUser(AppUser.Role.ADMIN, "Administración de demo", null, "TIZORA_DEMO_ADMIN",
-            "admin", environment.getProperty("DEMO_ADMIN_PASSWORD", ""));
+            "admin", firstNonBlank(environment.getProperty("DEMO_ADMIN_PASSWORD"), "admin1234"));
         seedUser(AppUser.Role.SCHOOL, rural.name, rural, "TIZORA_DEMO_SCHOOL1",
-            environment.getProperty("TIZORA_DEMO_SCHOOL_USERNAME", ""),
-            environment.getProperty("TIZORA_DEMO_SCHOOL_PASSWORD",
-                environment.getProperty("DEMO_SCHOOL_PASSWORD", "")));
+            firstNonBlank(environment.getProperty("TIZORA_DEMO_SCHOOL_USERNAME"), "school"),
+            firstNonBlank(environment.getProperty("TIZORA_DEMO_SCHOOL_PASSWORD"),
+                environment.getProperty("DEMO_SCHOOL_PASSWORD"), "school1234"));
         seedUser(AppUser.Role.SCHOOL, valley.name, valley, "TIZORA_DEMO_SCHOOL2", "", "");
         seedUser(AppUser.Role.SCHOOL, forest.name, forest, "TIZORA_DEMO_SCHOOL3", "", "");
+        seedUser(AppUser.Role.DONOR, "Donante de demo", null, "TIZORA_DEMO_DONOR",
+            "donor", firstNonBlank(environment.getProperty("DEMO_DONOR_PASSWORD"), "donor1234"));
     }
 
     private School seedSchool(UUID id, String name, String region) {
@@ -101,8 +103,8 @@ class DemoSeed implements ApplicationRunner {
 
     private void seedUser(AppUser.Role role, String name, School school, String prefix,
         String defaultUsername, String defaultPassword) {
-        String username = environment.getProperty(prefix + "_USERNAME", defaultUsername);
-        String password = environment.getProperty(prefix + "_PASSWORD", defaultPassword);
+        String username = firstNonBlank(environment.getProperty(prefix + "_USERNAME"), defaultUsername);
+        String password = firstNonBlank(environment.getProperty(prefix + "_PASSWORD"), defaultPassword);
         if (username.isBlank() || password.isBlank()) {
             return;
         }
@@ -114,5 +116,14 @@ class DemoSeed implements ApplicationRunner {
             && (existing.school == null || !school.id.equals(existing.school.getId())))) {
             throw new IllegalStateException("Usuario de demo en conflicto: " + prefix + "_USERNAME");
         }
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                return value;
+            }
+        }
+        return "";
     }
 }

@@ -60,6 +60,7 @@ class ApiSecurity {
                 .requestMatchers("/api/v1/school/campaigns", "/api/v1/school/campaigns/**").hasRole("SCHOOL")
                 .requestMatchers(HttpMethod.GET, "/api/v1/health", CAMPAIGNS, CAMPAIGNS + "/**").permitAll()
                 .requestMatchers(HttpMethod.POST, CAMPAIGNS + "/*/donations/quote",
+                    CAMPAIGNS + "/*/donations",
                     "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/v1/schools").hasAnyRole("ADMIN", "SCHOOL")
@@ -68,7 +69,7 @@ class ApiSecurity {
                 .requestMatchers(HttpMethod.DELETE, CAMPAIGNS + "/*/images/*").hasRole("SCHOOL")
                 .requestMatchers(HttpMethod.PATCH, CAMPAIGNS + "/*").hasRole("SCHOOL")
                 .requestMatchers(HttpMethod.DELETE, CAMPAIGNS + "/*").hasAnyRole("ADMIN", "SCHOOL")
-                .requestMatchers(HttpMethod.POST, CAMPAIGNS + "/*/donations", "/api/v1/donations/waitlist").hasRole("DONOR")
+                .requestMatchers(HttpMethod.POST, "/api/v1/donations/waitlist").hasRole("DONOR")
                 .requestMatchers(HttpMethod.GET, "/api/v1/me/donations").hasRole("DONOR")
                 .requestMatchers(HttpMethod.POST, CAMPAIGNS + "/*/delivery").hasRole("SCHOOL")
                 .requestMatchers(HttpMethod.POST, CAMPAIGNS + "/*/expenses", CAMPAIGNS + "/*/reports",

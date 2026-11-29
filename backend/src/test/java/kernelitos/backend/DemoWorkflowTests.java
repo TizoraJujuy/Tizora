@@ -65,7 +65,10 @@ class DemoWorkflowTests extends AuthTestProperties {
             .andExpect(jsonPath("$.role").value("SCHOOL"))
             .andExpect(jsonPath("$.schoolId").value(DemoSeed.SCHOOL_ID.toString()));
         http.perform(post(PATH + "/donations").contentType("application/json").content(DONATION))
-            .andExpect(status().isUnauthorized());
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("INVALID_KEY"));
+        http.perform(post(PATH + "/donations").header("Authorization", SCHOOL).header("Idempotency-Key", "school-key")
+            .contentType("application/json").content(DONATION)).andExpect(status().isForbidden());
         var registration = java.util.Map.of("role", "SCHOOL", "email", "other@example.test",
             "name", "Otra escuela", "schoolName", "Escuela de prueba", "region", "Jujuy",
             "password", SCHOOL_PASSWORD);
@@ -136,6 +139,26 @@ class DemoWorkflowTests extends AuthTestProperties {
         http.perform(get(PATH + "/reports/1").header("Authorization", ADMIN))
             .andExpect(jsonPath("$.status").value("PENDING_CHAIN"));
         assertThat(donate(DONATION, donor)).isEqualTo(200);
+    }
+
+    @Test
+    void anonymousDonationSucceedsWithoutAuthentication() throws Exception {
+        seed.run(null);
+        String campaignPath = "/api/v1/campaigns/22222222-2222-4222-8222-222222222231";
+        String anonymousPayload = """
+            {"fiatCurrency":"USD","netUsdMinor":"1000","acceptedTotalMinor":"1190"}
+            """;
+        http.perform(post(campaignPath + "/donations").header("Idempotency-Key", "anon-demo-key")
+            .contentType("application/json").content(anonymousPayload))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("CREDITED_DEMO"))
+            .andExpect(jsonPath("$.creditedMinor").value("8000"))
+            .andExpect(jsonPath("$.campaignStatus").value("OPEN"));
+
+        http.perform(post(campaignPath + "/donations").header("Idempotency-Key", "anon-demo-key")
+            .contentType("application/json").content(anonymousPayload))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("CREDITED_DEMO"));
     }
 
     private int donate(String payload, String donor) throws Exception {

@@ -35,10 +35,14 @@ export async function quoteDonation(campaignId: string, netUsdMinor: string) {
   return quote;
 }
 
-export async function confirmDonation(campaignId: string, quote: DonationQuote, key: string, token: string) {
+export async function confirmDonation(campaignId: string, quote: DonationQuote, key: string, token?: string) {
+  const headers: Record<string, string> = { "Idempotency-Key": key };
+  if (token) {
+    Object.assign(headers, bearer(token));
+  }
   const response = await requestApi(`/campaigns/${campaignId}/donations`, {
     method: "POST",
-    headers: { ...bearer(token), "Idempotency-Key": key },
+    headers,
     body: JSON.stringify({
       netUsdMinor: quote.netUsdMinor,
       fiatCurrency: quote.fiatCurrency,

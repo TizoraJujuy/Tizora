@@ -26,6 +26,18 @@ El frontend en `app/` consume la API de Spring Boot. El [README del backend](bac
 3. En otra terminal, poné las variables públicas en `app/.env.local`. Corré `cd app && npm ci && npm run dev`. Abrí `http://localhost:3000`. Validá con `npm run lint` y `npm run build`.
 4. Para compilar Anchor y ejecutar las pruebas locales, seguí el [README de blockchain](blockchain/README.md). La [guía de integración](docs/integracion.md) incluye la prueba en localhost y la configuración de despliegue.
 
+## Usuarios de prueba (demo)
+
+Al iniciar el backend, `DemoSeed` crea automáticamente un usuario de prueba por cada rol (si no se sobrescriben mediante variables de entorno en `.env`):
+
+| Rol | Usuario | Contraseña por defecto | Alcance en la demo |
+| --- | --- | --- | --- |
+| `ADMIN` | `admin` | `admin1234` | Verificación de escuelas, registro de gastos y publicación de rendiciones |
+| `SCHOOL` | `school` | `school1234` | Gestión de campañas de la escuela y confirmación de entregas |
+| `DONOR` | `donor` | `donor1234` | Aportes identificados, historial de donaciones y lista de espera |
+
+> También es posible donar de forma anónima (sin iniciar sesión), opcionalmente conectando una wallet de Solana Devnet.
+
 ## Trabajo y entrega
 
 - [Especificación del MVP](docs/especificacion-mvp.md)

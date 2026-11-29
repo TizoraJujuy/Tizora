@@ -23,11 +23,14 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
   const attempt = useRef<string | null>(null);
   const [amount, setAmount] = useState("");
   const [quote, setQuote] = useState<DonationQuote | null>(null);
+  const [donationMode, setDonationMode] = useState<"anonymous" | "login">("anonymous");
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(false);
   const [error, setError] = useState("");
   const [confirmed, setConfirmed] = useState(false);
-  const storageKey = donorId ? `tizora:aporte-pendiente:${campaignId}:${donorId}` : null;
+  const storageKey = donorId
+    ? `tizora:aporte-pendiente:${campaignId}:${donorId}`
+    : `tizora:aporte-pendiente:${campaignId}:anon`;
 
   useEffect(() => {
     attempt.current = null;
@@ -79,15 +82,22 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
     }
   }
 
-  async function handleConfirm() {
-    if (!quote || inFlight.current || !session || !donorId) return;
+  async function handleConfirm(forceAnonymous = false) {
+    if (!quote || inFlight.current) return;
+    const isAnonymous = forceAnonymous || (!donorId && donationMode === "anonymous");
+    if (!isAnonymous && !donorId) return;
     inFlight.current = true;
     setBusy(true);
     setError("");
     try {
       attempt.current ??= crypto.randomUUID();
       storeAttempt({ key: attempt.current, quote });
-      await confirmDonation(campaignId, quote, attempt.current, session.token);
+      await confirmDonation(
+        campaignId,
+        quote,
+        attempt.current,
+        isAnonymous ? undefined : session?.token
+      );
       attempt.current = null;
       storeAttempt();
       setQuote(null);
@@ -103,7 +113,7 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
         setError("La cotización ya no está vigente. Revisá el saldo y solicitá una nueva.");
         router.refresh();
       } else if (cause instanceof ApiError && cause.status === 401) {
-        setError("La sesión venció. Volvé a ingresar para reintentar.");
+        setError("La sesión venció. Volvé a ingresar para reintentar o doná como anónimo.");
       } else {
         setRetry(true);
         setError("No pudimos confirmar el resultado. Reintentá con la misma solicitud.");
@@ -143,16 +153,90 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
             <dt className="font-semibold">Total simulado</dt>
             <dd className="font-semibold">{formatUsdMinor(quote.totalMinor)}</dd>
           </dl>
+
+          {!donorId && (
+            <div className="space-y-2 rounded-field border border-border p-3.5 bg-muted/40">
+              <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Opciones de donación
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup" aria-label="Modo de donación">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={donationMode === "anonymous"}
+                  onClick={() => setDonationMode("anonymous")}
+                  className={`rounded-field p-3 text-left border transition-all cursor-pointer ${
+                    donationMode === "anonymous"
+                      ? "border-primary bg-primary/10 shadow-xs"
+                      : "border-border hover:bg-muted text-muted-foreground"
+                  }`}
+                >
+                  <div className="text-sm font-semibold text-foreground">Donar como anónimo</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">
+                    {connected && publicKey
+                      ? "Aportá con tu wallet sin iniciar sesión."
+                      : "Aporte directo sin registrarte."}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={donationMode === "login"}
+                  onClick={() => setDonationMode("login")}
+                  className={`rounded-field p-3 text-left border transition-all cursor-pointer ${
+                    donationMode === "login"
+                      ? "border-primary bg-primary/10 shadow-xs"
+                      : "border-border hover:bg-muted text-muted-foreground"
+                  }`}
+                >
+                  <div className="text-sm font-semibold text-foreground">Iniciar sesión para seguir el impacto</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">
+                    Guardá historial y seguí la rendición.
+                  </div>
+                </button>
+              </div>
+
+              {donationMode === "anonymous" && (
+                <p className="text-xs text-muted-foreground pt-1">
+                  {connected && publicKey
+                    ? `Se registrará como donación anónima asociada a tu wallet ${shortenAddress(publicKey.toBase58(), 4)} en Devnet.`
+                    : "Tu donación se acreditará de forma anónima sin quedar vinculada a ninguna cuenta."}
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-2">
-            {donorId && <Button onClick={handleConfirm} isLoading={busy}>
-              {retry ? "Reintentar confirmación" : `Confirmar ${formatUsdMinor(quote.totalMinor)}`}
-            </Button>}
+            {(donorId || donationMode === "anonymous") && (
+              <Button onClick={() => handleConfirm(donationMode === "anonymous" && !donorId)} isLoading={busy}>
+                {retry
+                  ? "Reintentar confirmación"
+                  : donorId
+                    ? `Confirmar ${formatUsdMinor(quote.totalMinor)}`
+                    : `Confirmar donación anónima (${formatUsdMinor(quote.totalMinor)})`}
+              </Button>
+            )}
             {!retry && (
               <Button variant="outline" disabled={busy} onClick={() => setQuote(null)}>Editar importe</Button>
             )}
           </div>
-          {!session && <AuthForm donorOnly />}
-          {session && !donorId && <p className="text-sm">Ingresá con una cuenta de donante para confirmar el aporte.</p>}
+
+          {!donorId && donationMode === "login" && (
+            <div className="pt-2 border-t border-border space-y-2">
+              {!session ? (
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    Iniciá sesión o creá tu cuenta para asociar este aporte a tu perfil de donante:
+                  </p>
+                  <AuthForm donorOnly />
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Ingresaste con un rol que no es donante. Para registrar el aporte a tu nombre necesitás una cuenta de donante, o bien podés seleccionar &quot;Donar como anónimo&quot; arriba.
+                </p>
+              )}
+            </div>
+          )}
         </div>
       ) : open ? (
         <form onSubmit={handleQuote} className="space-y-3">

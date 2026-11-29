@@ -217,7 +217,9 @@ class CampaignService {
                 "select d from Donation d where d.campaign.id = :id and d.idempotencyKey = :key", Donation.class)
             .setParameter("id", id).setParameter("key", key).getResultStream().findFirst().orElse(null);
         if (existing != null) {
-            if (existing.donor == null || !donorId.equals(existing.donor.getId()) ||
+            boolean donorMatches = (donorId == null && existing.donor == null) ||
+                (donorId != null && existing.donor != null && donorId.equals(existing.donor.getId()));
+            if (!donorMatches ||
                 !"USD".equals(currency) || existing.netUsdMinor != net || existing.totalMinor() != total) {
                 throw error(HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT", "La clave ya se usó con otro aporte");
             }
@@ -228,7 +230,8 @@ class CampaignService {
         if (Long.parseLong(quote.totalMinor()) != total) {
             throw error(HttpStatus.CONFLICT, "QUOTE_CHANGED", "El total aceptado no coincide con la cotización");
         }
-        Donation donation = Donation.credit(campaign, entities.getReference(AppUser.class, donorId), net,
+        AppUser donorUser = donorId != null ? entities.getReference(AppUser.class, donorId) : null;
+        Donation donation = Donation.credit(campaign, donorUser, net,
             quote, key, credited(id));
         entities.persist(donation);
         return new WriteResult(true, donationResult(donation));

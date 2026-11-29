@@ -67,6 +67,12 @@ class DemoSeedTests extends AuthTestProperties {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.user.role").value("SCHOOL"))
                 .andExpect(jsonPath("$.user.schoolId").value(expectedId));
         }
+        String adminBody = json.writeValueAsString(Map.of("email", "admin", "password", ADMIN_PASSWORD));
+        http.perform(post("/api/v1/auth/login").contentType("application/json").content(adminBody))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.user.role").value("ADMIN"));
+        String donorBody = json.writeValueAsString(Map.of("email", "donor", "password", "donor1234"));
+        http.perform(post("/api/v1/auth/login").contentType("application/json").content(donorBody))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.user.role").value("DONOR"));
     }
 
     private static String email(int number) {
