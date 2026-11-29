@@ -117,6 +117,9 @@ export default async function HomePage() {
           )}
         </div>
 
+        {campaigns && campaigns.length > 0 && campaigns.every((campaign) => campaign.status !== "OPEN") && (
+          <Link href="/mi-cuenta" className="action action-secondary">Anotarme en la lista de espera</Link>
+        )}
         {campaigns === null ? (
           <CampaignLoadError embedded />
         ) : campaigns.length === 0 ? (

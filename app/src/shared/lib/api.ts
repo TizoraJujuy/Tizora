@@ -13,9 +13,11 @@ export async function requestApi(path: string, options: RequestInit = {}) {
   const baseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080/api/v1").replace(/\/+$/, "");
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
-  if (options.body) headers.set("Content-Type", "application/json");
+  if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
 
-  if (headers.has("Authorization")) {
+  if (headers.has("Authorization") || (options.method === "POST" && path.startsWith("/auth/"))) {
     const { protocol, hostname } = new URL(baseUrl);
     const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
     if (protocol !== "https:" && !(protocol === "http:" && isLoopback)) {
