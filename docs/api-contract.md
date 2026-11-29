@@ -13,6 +13,10 @@ Prefijo `/api/v1`. JSON y UTF-8 salvo la descarga de rendición. UUID canónico 
 | PATCH /campaigns/{id} | SCHOOL dueña | JSON con campos opcionales → 200 `CampaignDetail` |
 | DELETE /campaigns/{id} | SCHOOL dueña o ADMIN | Sin body → 204 sin contenido |
 | GET /schools | ADMIN o SCHOOL | 200 array de escuelas |
+| GET /admin/users | ADMIN | 200 array de `UserView` |
+| GET /admin/schools | ADMIN | 200 array de escuelas |
+| PATCH /admin/schools/{id}/verification | ADMIN | `verificationStatus` → 200 escuela actualizada |
+| GET /admin/stats | ADMIN | 200 resumen de campañas y aportes |
 | GET /campaigns/{id} | Público | 200 `CampaignDetail` |
 | POST /campaigns/{id}/donations/quote | Público, con límite | `DonationInput` → 200 `DonationQuote` |
 | POST /campaigns/{id}/donations | Bearer, con límite | `DonationInput`, `acceptedTotalMinor` y header `Idempotency-Key` → 201 `DonationResult`, 200 en repetición válida |
@@ -131,4 +135,34 @@ Ejemplo de respuesta 201, también aplicable a PATCH con los campos actualizados
 
 ```json
 [{"id":"11111111-1111-4111-8111-111111111111","name":"Escuela Rural de Ejemplo","region":"Jujuy","verificationStatus":"VERIFIED_DEMO"}]
+```
+
+## Administración de escuelas y usuarios
+
+Todas las rutas `/admin` requieren `Authorization: Bearer <token>` del rol `ADMIN`. Devuelven 401 sin autenticación y 403 para otros roles.
+
+`GET /admin/users` devuelve los datos de la cuenta, su rol y escuela, por ejemplo:
+
+```json
+[{"id":"33333333-3333-4333-8333-333333333333","email":"escuela@example.test","name":"Representante de demo","role":"SCHOOL","schoolId":"44444444-4444-4444-8444-444444444444"}]
+```
+
+`GET /admin/schools` devuelve todas las escuelas ordenadas por nombre. Ejemplo:
+
+```json
+[{"id":"44444444-4444-4444-8444-444444444444","name":"Escuela de Ejemplo","region":"Jujuy","verificationStatus":"PENDING"}]
+```
+
+`PATCH /admin/schools/{id}/verification` recibe `{"verificationStatus":"VERIFIED"}` para aprobar o `{"verificationStatus":"REJECTED"}` para rechazar una escuela pendiente. Responde 200 con la escuela actualizada:
+
+```json
+{"id":"44444444-4444-4444-8444-444444444444","name":"Escuela de Ejemplo","region":"Jujuy","verificationStatus":"VERIFIED"}
+```
+
+Repetir la misma decisión devuelve 200. Cambiar una decisión final o modificar una escuela seed devuelve 409 `INVALID_STATE`. Una escuela inexistente devuelve 404 `SCHOOL_NOT_FOUND`. La aprobación habilita la creación de campañas.
+
+`GET /admin/stats` cuenta las campañas por estado y suma los aportes acreditados del backend, en unidades menores de USD. Ejemplo:
+
+```json
+{"campaignsByStatus":{"OPEN":1,"FUNDED":0,"PURCHASED":0,"DELIVERED":0,"REPORTED":0},"totalCreditedMinor":"45000","currency":"USD"}
 ```

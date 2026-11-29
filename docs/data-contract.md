@@ -4,7 +4,7 @@ Mantener persistencia en `backend/` con JPA. IDs UUID, FKs explícitas y fechas 
 
 | Tabla | Campos mínimos y restricciones |
 | --- | --- |
-| `schools` | `id`, `name`, `region`, `verification_status`. El registro de SCHOOL crea una escuela `PENDING` en la misma transacción que el usuario. La escuela seed conserva `VERIFIED_DEMO`. |
+| `schools` | `id`, `name`, `region`, `verification_status`. El registro de SCHOOL crea una escuela `PENDING` en la misma transacción que el usuario. Las escuelas seed conservan `VERIFIED_DEMO`. ADMIN decide `PENDING` → `VERIFIED` o `REJECTED` bajo un bloqueo de escritura en la fila de la escuela. Repetir la misma decisión conserva el estado. |
 | `users` | `id`, `email` único (normalizado a minúsculas), `name`, `password_hash` BCrypt, `role` (DONOR, SCHOOL, ADMIN), `school_id` FK para SCHOOL y nulo para los demás roles, `created_at`. Las credenciales demo se configuran por variables de entorno. |
 | `campaigns` | `id`, `school_id`, `title`, `description`, `goal_minor` positivo, `currency` USD, `status`, `created_by` FK a `users`, `created_at`, `updated_at`, `funded_at`, `delivery_confirmed_at/by`. |
 | `donations` | `id`, `campaign_id`, `donor_id` opcional, `fiat_currency`, `fiat_amount_minor` total, `net_usd_minor`, `platform_fee_minor`, `processing_fee_minor`, `quote_rate`, `status`, `mode`, `idempotency_key`, datos normalizados y resultado necesarios para replay, `created_at`. UNIQUE (campaign_id, idempotency_key). La firma de liquidación, si se habilita, es única. |
@@ -12,6 +12,8 @@ Mantener persistencia en `backend/` con JPA. IDs UUID, FKs explícitas y fechas 
 | `impact_reports` | `id`, `campaign_id`, `version`, `document_bytes` como `bytea`, `hash_hex`, `pda`, `tx_signature`, `program_id`, `status`, `created_at`, `published_at`. UNIQUE (campaign_id, version). |
 
 ## Estados y consistencia
+
+- Las estadísticas administrativas cuentan campañas por estado y suman únicamente aportes `CREDITED_DEMO` en unidades menores. La API de administración omite los hashes de contraseña.
 
 - Las campañas creadas por API guardan el usuario autor y las fechas de creación y edición. Las filas previas pueden tener estos campos nulos. Usar el mismo bloqueo por campaña para editar meta, borrar y acreditar aportes.
 
