@@ -33,7 +33,7 @@ class ApiSecurity {
         @Value("${TIZORA_CORS_ALLOWED_ORIGIN:${FRONTEND_ORIGIN:http://localhost:3000}}") String origin) throws Exception {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(List.of(origin));
-        cors.setAllowedMethods(List.of("GET", "POST", "PATCH", "DELETE", "OPTIONS"));
+        cors.setAllowedMethods(List.of("GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/v1/**", cors);
@@ -62,10 +62,13 @@ class ApiSecurity {
                     "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/v1/schools").hasAnyRole("ADMIN", "SCHOOL")
-                .requestMatchers(HttpMethod.POST, CAMPAIGNS).hasRole("SCHOOL")
+                .requestMatchers(HttpMethod.POST, CAMPAIGNS, CAMPAIGNS + "/*/images").hasRole("SCHOOL")
+                .requestMatchers(HttpMethod.PUT, CAMPAIGNS + "/*/images/*").hasRole("SCHOOL")
+                .requestMatchers(HttpMethod.DELETE, CAMPAIGNS + "/*/images/*").hasRole("SCHOOL")
                 .requestMatchers(HttpMethod.PATCH, CAMPAIGNS + "/*").hasRole("SCHOOL")
                 .requestMatchers(HttpMethod.DELETE, CAMPAIGNS + "/*").hasAnyRole("ADMIN", "SCHOOL")
-                .requestMatchers(HttpMethod.POST, CAMPAIGNS + "/*/donations").authenticated()
+                .requestMatchers(HttpMethod.POST, CAMPAIGNS + "/*/donations", "/api/v1/donations/waitlist").hasRole("DONOR")
+                .requestMatchers(HttpMethod.GET, "/api/v1/me/donations").hasRole("DONOR")
                 .requestMatchers(HttpMethod.POST, CAMPAIGNS + "/*/delivery").hasRole("SCHOOL")
                 .requestMatchers(HttpMethod.POST, CAMPAIGNS + "/*/expenses", CAMPAIGNS + "/*/reports",
                     CAMPAIGNS + "/*/reports/*/confirm").hasRole("ADMIN")

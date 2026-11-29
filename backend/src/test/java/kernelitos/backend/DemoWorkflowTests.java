@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     "spring.datasource.username=${TEST_DB_USER:sa}",
     "spring.datasource.password=${TEST_DB_PASSWORD:}",
     "TIZORA_DEMO_ADMIN_USERNAME=demo-admin",
-    "TIZORA_DEMO_SCHOOL_USERNAME=demo-school",
+    "TIZORA_DEMO_SCHOOL1_USERNAME=demo-school",
     "TIZORA_DEMO_CAMPAIGN_ID=22222222-2222-4222-8222-222222222222",
     "TIZORA_CORS_ALLOWED_ORIGIN=https://frontend.example",
     "DEMO_RECEIPT_REFS=DEMO-001",
@@ -55,7 +55,7 @@ class DemoWorkflowTests extends AuthTestProperties {
             .header("Access-Control-Request-Headers", "Authorization, Content-Type"))
             .andExpect(status().isOk())
             .andExpect(header().string("Access-Control-Allow-Origin", "https://frontend.example"));
-        http.perform(get("/api/v1/campaigns")).andExpect(jsonPath("$.length()").value(1));
+        http.perform(get("/api/v1/campaigns")).andExpect(jsonPath("$.length()").value(10));
         http.perform(get(PATH)).andExpect(jsonPath("$.creditedMinor").value("45000"))
             .andExpect(jsonPath("$.status").value("OPEN"));
         http.perform(get("/api/v1/campaigns/00000000-0000-0000-0000-000000000000")).andExpect(status().isNotFound());
@@ -100,12 +100,12 @@ class DemoWorkflowTests extends AuthTestProperties {
 
         var executor = Executors.newFixedThreadPool(2);
         try {
-            var results = executor.invokeAll(List.<Callable<Integer>>of(() -> donate(DONATION), () -> donate(DONATION)));
+            var results = executor.invokeAll(List.<Callable<Integer>>of(() -> donate(DONATION, donor), () -> donate(DONATION, donor)));
             assertThat(List.of(results.get(0).get(), results.get(1).get())).containsExactlyInAnyOrder(200, 201);
         } finally {
             executor.shutdownNow();
         }
-        assertThat(donate(DONATION.replace("5350", "5351"))).isEqualTo(409);
+        assertThat(donate(DONATION.replace("5350", "5351"), donor)).isEqualTo(409);
         seed.run(null);
         http.perform(get(PATH)).andExpect(jsonPath("$.creditedMinor").value("50000"))
             .andExpect(jsonPath("$.status").value("FUNDED"));
@@ -135,11 +135,11 @@ class DemoWorkflowTests extends AuthTestProperties {
             .content("{\"signature\":\"" + "1".repeat(64) + "\"}")).andExpect(status().isServiceUnavailable());
         http.perform(get(PATH + "/reports/1").header("Authorization", ADMIN))
             .andExpect(jsonPath("$.status").value("PENDING_CHAIN"));
-        assertThat(donate(DONATION)).isEqualTo(200);
+        assertThat(donate(DONATION, donor)).isEqualTo(200);
     }
 
-    private int donate(String payload) throws Exception {
-        return http.perform(post(PATH + "/donations").header("Idempotency-Key", "demo-flow").header("Authorization", ADMIN)
+    private int donate(String payload, String donor) throws Exception {
+        return http.perform(post(PATH + "/donations").header("Idempotency-Key", "demo-flow").header("Authorization", donor)
             .contentType("application/json").content(payload)).andReturn().getResponse().getStatus();
     }
 

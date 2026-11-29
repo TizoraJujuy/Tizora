@@ -12,6 +12,9 @@ class Donation {
     UUID id;
     @ManyToOne(optional = false)
     Campaign campaign;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "donor_id")
+    AppUser donor;
     long netUsdMinor;
     long platformFeeMinor;
     long processingFeeMinor;
@@ -32,6 +35,23 @@ class Donation {
         this.processingFeeMinor = processingFee;
         this.idempotencyKey = key;
         this.creditedAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+    }
+
+    static Donation credit(Campaign campaign, AppUser donor, long net, CampaignService.Quote quote,
+        String key, long previousCredit) {
+        var donation = new Donation(campaign, net, Long.parseLong(quote.platformFeeMinor()),
+            Long.parseLong(quote.processingFeeMinor()), key);
+        donation.donor = donor;
+        donation.creditedMinorAfter = previousCredit + net;
+        if (donation.creditedMinorAfter == campaign.goalMinor) {
+            campaign.status = Campaign.Status.FUNDED;
+        }
+        donation.campaignStatusAfter = campaign.status;
+        return donation;
+    }
+
+    UUID campaignId() {
+        return campaign.id;
     }
 
     long totalMinor() {
