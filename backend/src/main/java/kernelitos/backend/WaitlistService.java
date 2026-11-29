@@ -27,8 +27,9 @@ class WaitlistService {
     Availability availability() {
         Object[] counts = entities.createQuery("""
             select count(c), coalesce(sum(case when c.status = :open then 1L else 0L end), 0L)
-            from Campaign c
-            """, Object[].class).setParameter("open", Campaign.Status.OPEN).getSingleResult();
+            from Campaign c where c.publicationStatus is null or c.publicationStatus = :published
+            """, Object[].class).setParameter("open", Campaign.Status.OPEN)
+            .setParameter("published", Campaign.PublicationStatus.PUBLISHED).getSingleResult();
         long openCampaigns = (Long) counts[1];
         return new Availability(openCampaigns, (Long) counts[0] > 0 && openCampaigns == 0);
     }

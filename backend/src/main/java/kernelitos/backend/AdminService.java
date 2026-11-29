@@ -60,7 +60,12 @@ class AdminService {
         for (Campaign.Status status : Campaign.Status.values()) {
             counts.put(status, 0L);
         }
-        entities.createQuery("select c.status, count(c) from Campaign c group by c.status", Object[].class)
+        entities.createQuery("""
+                select c.status, count(c) from Campaign c
+                where c.publicationStatus is null or c.publicationStatus = :published
+                group by c.status
+                """, Object[].class)
+            .setParameter("published", Campaign.PublicationStatus.PUBLISHED)
             .getResultList().forEach(row -> counts.put((Campaign.Status) row[0], (Long) row[1]));
         BigDecimal credited = entities.createQuery("""
             select sum(cast(d.netUsdMinor as BigDecimal)) from Donation d where d.status = 'CREDITED_DEMO'

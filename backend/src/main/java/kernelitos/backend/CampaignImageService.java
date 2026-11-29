@@ -1,7 +1,10 @@
 package kernelitos.backend;
 
 import jakarta.persistence.EntityManager;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
@@ -37,11 +40,22 @@ class CampaignImageService {
     }
 
     CampaignImage get(UUID campaignId, UUID imageId) {
+        if (campaigns.findById(campaignId).filter(Campaign::isPublic).isEmpty()) {
+            throw imageNotFound();
+        }
+        return find(campaignId, imageId);
+    }
+
+    CampaignImage find(UUID campaignId, UUID imageId) {
         return entities.createQuery(
                 "select i from CampaignImage i where i.id = :id and i.campaign.id = :campaignId", CampaignImage.class)
             .setParameter("id", imageId).setParameter("campaignId", campaignId)
             .getResultList().stream().findFirst()
-            .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "IMAGE_NOT_FOUND", "Imagen inexistente"));
+            .orElseThrow(this::imageNotFound);
+    }
+
+    private ApiError imageNotFound() {
+        return error(HttpStatus.NOT_FOUND, "IMAGE_NOT_FOUND", "Imagen inexistente");
     }
 
     @Transactional
@@ -72,28 +86,30 @@ class CampaignImageService {
     }
 
     private Campaign own(UUID campaignId, UUID schoolId) {
-        Campaign campaign = campaigns.lock(campaignId)
+        Campaign campaign = campaigns.lock(campaignId).filter(Campaign::isPublic)
             .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "CAMPAIGN_NOT_FOUND", "Campaña inexistente"));
         if (!campaign.school.getId().equals(schoolId)) {
             throw error(HttpStatus.FORBIDDEN, "FORBIDDEN", "Permisos insuficientes");
         }
+        if (campaign.templateKey != null) {
+            throw error(HttpStatus.CONFLICT, "INVALID_STATE", "Las imágenes se gestionan durante la edición");
+        }
         return campaign;
     }
 
-    private void readUpload(CampaignImage image, MultipartFile file) {
+    void readUpload(CampaignImage image, MultipartFile file) {
         if (file.getSize() > MAX_BYTES) {
             throw error(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "La imagen supera 2 MB");
         }
         try {
             byte[] bytes = file.getBytes();
-            image.mediaType = verifiedMediaType(bytes);
-            image.content = bytes;
+            verifyUpload(image, bytes);
         } catch (IOException | IllegalArgumentException exception) {
             throw invalidImage();
         }
     }
 
-    private static String verifiedMediaType(byte[] bytes) throws IOException {
+    private static void verifyUpload(CampaignImage image, byte[] bytes) throws IOException {
         try (var input = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
             var readers = ImageIO.getImageReaders(input);
             if (!readers.hasNext()) {
@@ -108,15 +124,47 @@ class CampaignImageService {
                     default -> throw invalidImage();
                 };
                 reader.setInput(input, true, true);
-                if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_PIXELS) {
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+                boolean story = image.slot != null;
+                if (story && ("image/webp".equals(mediaType) || width > 6000 || height > 6000 ||
+                    (long) width * height > 20_000_000)) {
+                    throw error(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "Usá PNG o JPEG de hasta 6000 px por lado y 20 megapíxeles");
+                }
+                if ((long) width * height > MAX_PIXELS) {
                     throw error(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "La imagen supera 25 megapíxeles");
                 }
-                reader.read(0);
-                return mediaType;
+                BufferedImage decoded = reader.read(0);
+                image.content = story ? normalizeStoryImage(decoded, mediaType) : bytes;
+                image.mediaType = mediaType;
             } finally {
                 reader.dispose();
             }
         }
+    }
+
+    private static byte[] normalizeStoryImage(BufferedImage decoded, String mediaType) throws IOException {
+        boolean png = "image/png".equals(mediaType);
+        double scale = Math.min(1, 1920d / Math.max(decoded.getWidth(), decoded.getHeight()));
+        int width = Math.max(1, (int) Math.round(decoded.getWidth() * scale));
+        int height = Math.max(1, (int) Math.round(decoded.getHeight() * scale));
+        BufferedImage normalized = new BufferedImage(width, height,
+            png ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
+        var graphics = normalized.createGraphics();
+        try {
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            graphics.drawImage(decoded, 0, 0, width, height, null);
+        } finally {
+            graphics.dispose();
+        }
+        var output = new ByteArrayOutputStream();
+        if (!ImageIO.write(normalized, png ? "png" : "jpeg", output)) {
+            throw invalidImage();
+        }
+        if (output.size() > MAX_BYTES) {
+            throw error(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "La imagen procesada supera 2 MB");
+        }
+        return output.toByteArray();
     }
 
     private static ApiError invalidImage() {

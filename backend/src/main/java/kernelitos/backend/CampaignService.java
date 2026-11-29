@@ -56,6 +56,7 @@ class CampaignService {
     List<Map<String, Object>> list(String query, Campaign.Status status) {
         String[] words = query == null || query.isBlank() ? new String[0] : normalized(query).strip().split("(?U)\\s+");
         return campaigns.findAll(Sort.by("id")).stream()
+            .filter(Campaign::isPublic)
             .filter(campaign -> status == null || campaign.status == status)
             .filter(campaign -> matches(campaign, words))
             .map(this::summary).toList();
@@ -77,7 +78,7 @@ class CampaignService {
     @Transactional
     Map<String, Object> create(UUID schoolId, UUID authorId, CampaignController.CreateRequest input) {
         School school = schools.findById(schoolId).orElseThrow(this::forbidden);
-        if (!Set.of("VERIFIED", "VERIFIED_DEMO").contains(school.verificationStatus)) {
+        if (!school.isVerified()) {
             throw error(HttpStatus.FORBIDDEN, "FORBIDDEN", "La escuela debe estar verificada");
         }
         Campaign campaign = new Campaign(UUID.randomUUID(), school, title(input.title()),
@@ -92,6 +93,7 @@ class CampaignService {
     Map<String, Object> update(UUID id, UUID schoolId, CampaignController.UpdateRequest input) {
         Campaign campaign = lock(id);
         requireOwner(campaign, schoolId);
+        requireLegacyEdit(campaign);
         requireStatus(campaign, Campaign.Status.OPEN);
         if (input.goalMinor() != null) {
             long goal = minor(input.goalMinor());
@@ -116,6 +118,7 @@ class CampaignService {
         if (!admin) {
             requireOwner(campaign, schoolId);
         }
+        requireLegacyEdit(campaign);
         requireStatus(campaign, Campaign.Status.OPEN);
         if (hasDonations(id)) {
             throw error(HttpStatus.CONFLICT, "INVALID_STATE", "La campaña tiene aportes registrados");
@@ -131,6 +134,12 @@ class CampaignService {
     private void requireOwner(Campaign campaign, UUID schoolId) {
         if (!campaign.school.getId().equals(schoolId)) {
             throw forbidden();
+        }
+    }
+
+    private void requireLegacyEdit(Campaign campaign) {
+        if (campaign.templateKey != null) {
+            throw error(HttpStatus.CONFLICT, "INVALID_STATE", "La campaña tiene un presupuesto editorial");
         }
     }
 
@@ -399,11 +408,11 @@ class CampaignService {
     }
 
     private Campaign get(UUID id) {
-        return campaigns.findById(id).orElseThrow(this::notFound);
+        return campaigns.findById(id).filter(Campaign::isPublic).orElseThrow(this::notFound);
     }
 
     private Campaign lock(UUID id) {
-        return campaigns.lock(id).orElseThrow(this::notFound);
+        return campaigns.lock(id).filter(Campaign::isPublic).orElseThrow(this::notFound);
     }
 
     private ApiError notFound() {
