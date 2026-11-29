@@ -66,7 +66,8 @@ class ApiSecurity {
                 .requestMatchers(HttpMethod.DELETE, CAMPAIGNS + "/*/images/*").hasRole("SCHOOL")
                 .requestMatchers(HttpMethod.PATCH, CAMPAIGNS + "/*").hasRole("SCHOOL")
                 .requestMatchers(HttpMethod.DELETE, CAMPAIGNS + "/*").hasAnyRole("ADMIN", "SCHOOL")
-                .requestMatchers(HttpMethod.POST, CAMPAIGNS + "/*/donations").authenticated()
+                .requestMatchers(HttpMethod.POST, CAMPAIGNS + "/*/donations", "/api/v1/donations/waitlist").hasRole("DONOR")
+                .requestMatchers(HttpMethod.GET, "/api/v1/me/donations").hasRole("DONOR")
                 .requestMatchers(HttpMethod.POST, CAMPAIGNS + "/*/delivery").hasRole("SCHOOL")
                 .requestMatchers(HttpMethod.POST, CAMPAIGNS + "/*/expenses", CAMPAIGNS + "/*/reports",
                     CAMPAIGNS + "/*/reports/*/confirm").hasRole("ADMIN")

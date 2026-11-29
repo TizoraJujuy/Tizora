@@ -9,12 +9,16 @@ Mantener persistencia en `backend/` con JPA. IDs UUID, FKs explícitas y fechas 
 | `campaigns` | `id`, `school_id`, `title`, `description`, `goal_minor` positivo, `currency` USD, `status`, `created_by` FK a `users`, `created_at`, `updated_at`, `funded_at`, `delivery_confirmed_at/by`. |
 | `campaign_images` | `id`, `campaign_id` FK con borrado en cascada, `position` para el carrusel, `media_type` validado y `content` como `bytea`. UNIQUE (campaign_id, position). |
 | `donations` | `id`, `campaign_id`, `donor_id` opcional, `fiat_currency`, `fiat_amount_minor` total, `net_usd_minor`, `platform_fee_minor`, `processing_fee_minor`, `quote_rate`, `status`, `mode`, `idempotency_key`, datos normalizados y resultado necesarios para replay, `created_at`. UNIQUE (campaign_id, idempotency_key). La firma de liquidación, si se habilita, es única. |
+| `donation_waitlist` | `id`, `donor_id` FK a `users`, `queue_position` único, `net_usd_minor`, `fiat_currency`, `status` (`WAITING` o `ASSIGNED`), `idempotency_key`, `created_at`, `assigned_donation_id` FK única y opcional. UNIQUE (donor_id, idempotency_key). |
 | `expenses` | `id`, `campaign_id`, `description`, `amount_usd_minor` positivo, `receipt_ref`, `created_at`. P0 registra una compra por campaña. |
 | `impact_reports` | `id`, `campaign_id`, `version`, `document_bytes` como `bytea`, `hash_hex`, `pda`, `tx_signature`, `program_id`, `status`, `created_at`, `published_at`. UNIQUE (campaign_id, version). |
 
 ## Estados y consistencia
 
 - Bloquear la campaña al agregar, reemplazar o borrar imágenes. Mantener hasta tres imágenes por campaña. La primera subida ocupa la primera posición y las siguientes se agregan al final. Un reemplazo conserva el ID y la posición.
+
+- Los aportes directos nuevos guardan el `donor_id`. Los aportes anteriores y sintéticos pueden conservarlo nulo. Solo participan en el historial los aportes del usuario autenticado.
+- La lista no suma acreditaciones hasta asignar. Serializar altas de lista y creación de campañas con un bloqueo sobre la escuela seed original. La creación asigna en orden de `queue_position` y persiste en la misma transacción la campaña, los aportes acreditados y el vínculo de cada entrada `ASSIGNED`. La entrada conserva su ID y el aporte acreditado se muestra una sola vez en el historial.
 
 - Las campañas creadas por API guardan el usuario autor y las fechas de creación y edición. Las filas previas pueden tener estos campos nulos. Usar el mismo bloqueo por campaña para editar meta, borrar y acreditar aportes.
 

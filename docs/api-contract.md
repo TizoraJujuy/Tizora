@@ -13,13 +13,16 @@ Prefijo `/api/v1`. JSON y UTF-8 para operaciones JSON. Las subidas de imágenes 
 | PATCH /campaigns/{id} | SCHOOL dueña | JSON con campos opcionales → 200 `CampaignDetail` |
 | DELETE /campaigns/{id} | SCHOOL dueña o ADMIN | Sin body → 204 sin contenido |
 | GET /schools | ADMIN o SCHOOL | 200 array de escuelas |
+| GET /campaigns/availability | Público | 200 `{openCampaigns, allFunded}` |
+| POST /donations/waitlist | DONOR | `netUsdMinor`, `fiatCurrency`, `accept` y header `Idempotency-Key` → 201 o 200 |
+| GET /me/donations | DONOR | 200 array de aportes propios |
 | GET /campaigns/{id} | Público | 200 `CampaignDetail` |
 | POST /campaigns/{id}/images | SCHOOL dueña | Multipart `file` → 201 `CampaignDetail` |
 | PUT /campaigns/{id}/images/{imageId} | SCHOOL dueña | Multipart `file` → 200 `CampaignDetail` |
 | DELETE /campaigns/{id}/images/{imageId} | SCHOOL dueña | Sin body → 204 sin contenido |
 | GET /campaigns/{id}/images/{imageId} | Público | 200 bytes de la imagen con su `Content-Type` |
 | POST /campaigns/{id}/donations/quote | Público, con límite | `DonationInput` → 200 `DonationQuote` |
-| POST /campaigns/{id}/donations | Bearer, con límite | `DonationInput`, `acceptedTotalMinor` y header `Idempotency-Key` → 201 `DonationResult`, 200 en repetición válida |
+| POST /campaigns/{id}/donations | DONOR, con límite | `DonationInput`, `acceptedTotalMinor` y header `Idempotency-Key` → 201 `DonationResult`, 200 en repetición válida |
 | POST /campaigns/{id}/expenses | ADMIN | `description`, `amountUsdMinor`, `receiptRef` → 201 `CampaignDetail` |
 | POST /campaigns/{id}/delivery | SCHOOL de la campaña | Sin body → 200 `CampaignDetail` |
 | POST /campaigns/{id}/reports | ADMIN | Sin body → 201 `ReportMetadata` pendiente, 200 al recuperar la misma versión ya generada |
@@ -59,7 +62,7 @@ Prefijo `/api/v1`. JSON y UTF-8 para operaciones JSON. Las subidas de imágenes 
 }
 ```
 
-`DonationResult` devuelve `{id, status, creditedMinor, campaignStatus, quote}`. Spring recalcula la cotización. Si el total aceptado ya difiere, devuelve 409 y solicita una nueva cotización. Una clave idempotente por campaña reproduce el resultado original si coincide la solicitud, incluso si la campaña avanzó de estado, y devuelve 409 para un payload diferente. La compra acepta un `receiptRef` de la lista de comprobantes sintéticos admitidos por la demo.
+`DonationResult` devuelve `{id, status, creditedMinor, campaignStatus, quote}`. Spring recalcula la cotización. Si el total aceptado ya difiere, devuelve 409 y solicita una nueva cotización. Una clave idempotente por campaña reproduce el resultado original si coinciden el donante y la solicitud, incluso si la campaña avanzó de estado, y devuelve 409 para un payload diferente. La compra acepta un `receiptRef` de la lista de comprobantes sintéticos admitidos por la demo.
 
 ## Rendición y acceso
 
@@ -154,3 +157,33 @@ Tanto la respuesta de escritura como el detalle público devuelven `images` en e
 ```
 
 Resolvé cada URL contra el origen del backend. El GET público devuelve la imagen con tipo `image/png`, `image/jpeg` o `image/webp` y 404 si se borró o pertenece a otra campaña. PUT conserva ID, posición y URL. DELETE devuelve 204 y libera un lugar. El límite es 3 imágenes de hasta 2 MiB y 25 megapíxeles cada una. La API valida el contenido. Una imagen inválida devuelve 400 `INVALID_IMAGE`, un archivo que supera el tamaño devuelve 413 `IMAGE_TOO_LARGE`, y un cuarto archivo devuelve 409 `IMAGE_LIMIT_REACHED`.
+
+## Disponibilidad, lista de espera y aportes propios
+
+`GET /campaigns/availability` es público. `allFunded` es verdadero cuando hay al menos una campaña y ninguna está `OPEN`. Ejemplo:
+
+```json
+{"openCampaigns":0,"allFunded":true}
+```
+
+`POST /donations/waitlist` requiere un Bearer de rol `DONOR` y una clave `Idempotency-Key` de 1 a 100 caracteres. Admite USD y las mismas unidades menores que la cotización. Ejemplo de solicitud:
+
+```json
+{"netUsdMinor":"5000","fiatCurrency":"USD","accept":true}
+```
+
+Con `accept: true`, devuelve 201 si todas las campañas están financiadas. El aporte en espera todavía no se acredita a ninguna campaña:
+
+```json
+{"id":"33333333-3333-4333-8333-333333333333","status":"WAITING","message":"aporte registrado, en espera de una nueva campaña"}
+```
+
+El mismo donante puede repetir la solicitud con la misma clave y el mismo importe y moneda. Recibe 200 con el estado actual, que puede ser `ASSIGNED` con `message: null`. Una clave reutilizada con otro importe devuelve 409 `IDEMPOTENCY_CONFLICT`. Si hay campañas abiertas, una solicitud nueva devuelve 409 `WAITLIST_UNAVAILABLE`. Con `accept: false` devuelve 200 `{"id":null,"status":"DECLINED","message":null}` sin guardar datos.
+
+Al crear una campaña, el backend asigna aportes enteros por orden de llegada y aplica la cotización vigente. Si el primer aporte pendiente supera el saldo de la meta, ese aporte y los siguientes permanecen en espera. La respuesta de creación ya refleja el importe asignado y el estado resultante.
+
+`GET /me/donations` devuelve aportes directos `CREDITED_DEMO` y aportes de la lista en estado `WAITING` o `ASSIGNED`, sin duplicarlos y ordenados por fecha descendente. Ejemplo:
+
+```json
+[{"id":"33333333-3333-4333-8333-333333333333","status":"WAITING","campaignId":null,"netUsdMinor":"5000","fiatCurrency":"USD","createdAt":"2026-11-28T22:00:00Z","message":"aporte registrado, en espera de una nueva campaña"}]
+```

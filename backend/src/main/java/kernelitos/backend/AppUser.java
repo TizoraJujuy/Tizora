@@ -28,6 +28,10 @@ class AppUser {
 
     protected AppUser() {}
 
+    public UUID getId() {
+        return id;
+    }
+
     AppUser(String email, String name, String passwordHash, Role role, School school) {
         this.email = email;
         this.name = name;
