@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { bearer, type Session } from "@/features/auth/auth";
+import { RoleGate } from "@/features/auth/components/RoleGate";
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
-import { requestApi } from "@/shared/lib/api";
+import { ApiError } from "@/shared/lib/api";
 import { formatUsdMinor } from "@/shared/lib/usd";
 
 type School = { id: string; name: string; region: string; verificationStatus: string };
@@ -18,41 +17,41 @@ const schoolLabels: Record<string, string> = { PENDING: "Pendiente", VERIFIED: "
 
 export default function AdminPage() {
   const { session } = useAuth();
-  if (!session || session.user.role !== "ADMIN") return (
-    <Card title="Administración">
-      <Link className="text-primary underline" href={session ? "/" : "/login"}>
-        {session ? "Volver al inicio" : "Ingresá con una cuenta de administración"}
-      </Link>
-    </Card>
+  return (
+    <RoleGate roles={["ADMIN"]}>
+      <AdminDashboard key={session?.user.id} />
+    </RoleGate>
   );
-  return <AdminDashboard key={session.user.id} session={session} />;
 }
 
-function AdminDashboard({ session }: { session: Session }) {
+function AdminDashboard() {
+  const { request } = useAuth();
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const abort = new AbortController();
-    const options = { headers: bearer(session.token), signal: abort.signal };
-    Promise.all(["schools", "users", "stats"].map(async (path) => (await requestApi(`/admin/${path}`, options)).json()))
+    const options = { signal: abort.signal };
+    Promise.all(["schools", "users", "stats"].map(async (path) => (await request(`/admin/${path}`, options)).json()))
       .then(([schools, users, stats]) => setDashboard({ schools, users, stats }))
       .catch(() => { if (!abort.signal.aborted) setError("No pudimos cargar el panel de administración."); });
     return () => abort.abort();
-  }, [session.token]);
+  }, [request]);
 
   async function decide(school: School, verificationStatus: "VERIFIED" | "REJECTED") {
     setBusy(school.id);
     setError("");
     try {
-      const response = await requestApi(`/admin/schools/${school.id}/verification`, {
-        method: "PATCH", headers: bearer(session.token), body: JSON.stringify({ verificationStatus }),
+      const response = await request(`/admin/schools/${school.id}/verification`, {
+        method: "PATCH", body: JSON.stringify({ verificationStatus }),
       });
       const updated: School = await response.json();
       setDashboard((current) => current && { ...current, schools: current.schools.map((item) => item.id === updated.id ? updated : item) });
-    } catch {
-      setError("No pudimos guardar la decisión. Actualizá el panel y volvé a intentarlo.");
+    } catch (cause) {
+      setError(cause instanceof ApiError && cause.status === 409
+        ? "La escuela ya tiene una decisión de verificación. Actualizá el panel."
+        : "No pudimos guardar la decisión. Actualizá el panel y volvé a intentarlo.");
     } finally {
       setBusy(null);
     }
