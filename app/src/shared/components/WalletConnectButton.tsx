@@ -4,30 +4,95 @@ import { useEffect, useState } from "react";
 import { usePrivy } from "@privy-io/react-auth";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
-import { LogOut, Wallet } from "lucide-react";
+import { Check, Copy, ExternalLink, LogOut, Wallet } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/Button";
 import { useWalletBalance } from "@/shared/hooks/useWalletBalance";
-import { PRIVY_APP_ID, shortenAddress } from "@/shared/lib/constants";
+import { PRIVY_APP_ID, getExplorerUrl, shortenAddress } from "@/shared/lib/constants";
+
+function WalletAddressBadge({
+  address,
+  label,
+  balance,
+  isError,
+}: {
+  address: string | null;
+  label: string;
+  balance: number | null | undefined;
+  isError: boolean;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    if (!address) return;
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+      toast.success("Dirección copiada al portapapeles");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("No se pudo copiar la dirección");
+    }
+  };
+
+  return (
+    <div className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/50 p-1 pl-2.5 text-xs text-muted-foreground">
+      <Wallet className="h-3.5 w-3.5 text-primary" />
+      <span className="font-mono text-foreground">{label}</span>
+
+      {typeof balance === "number" && (
+        <span className="hidden tabular-nums sm:inline">
+          · {balance.toFixed(2)} SOL
+        </span>
+      )}
+      {isError && <span className="hidden sm:inline">· RPC error</span>}
+
+      {address && (
+        <div className="ml-1 flex items-center gap-0.5 border-l border-border/60 pl-1">
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="rounded p-1 text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+            title="Copiar dirección completa"
+            aria-label="Copiar dirección completa"
+          >
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-success" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+          </button>
+          <a
+            href={getExplorerUrl(address, "address")}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded p-1 text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+            title="Ver en Solana Explorer (Devnet)"
+            aria-label="Ver en Solana Explorer"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function AdapterWalletConnectButton() {
   const { connected, publicKey } = useWallet();
-  const { data: balance, isError } = useWalletBalance();
+  const address = publicKey ? publicKey.toBase58() : null;
+  const { data: balance, isError } = useWalletBalance(address);
 
   return (
     <div className="flex items-center gap-2">
-      {connected && publicKey && (
-        <div
-          title={publicKey.toBase58()}
-          className="hidden items-center gap-1.5 rounded-lg border border-border/60 bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground md:inline-flex"
-        >
-          <Wallet className="h-3.5 w-3.5 text-primary" />
-          <span className="font-mono text-foreground">
-            {shortenAddress(publicKey.toBase58(), 4)}
-          </span>
-          {typeof balance === "number" && (
-            <span className="tabular-nums">· {balance.toFixed(2)} SOL</span>
-          )}
-          {isError && <span>· RPC sin respuesta</span>}
+      {connected && address && (
+        <div className="hidden md:inline-flex">
+          <WalletAddressBadge
+            address={address}
+            label={shortenAddress(address, 4)}
+            balance={balance}
+            isError={isError}
+          />
         </div>
       )}
       <WalletMultiButton
@@ -77,22 +142,15 @@ function PrivyWalletConnectButton() {
 
   return (
     <div className="flex items-center gap-2">
-      <div
-        title={solanaAddress || label}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/50 px-2.5 py-1.5 text-xs text-muted-foreground"
-      >
-        <Wallet className="h-3.5 w-3.5 text-primary" />
-        <span className="font-mono text-foreground">{label}</span>
-        {typeof balance === "number" && (
-          <span className="hidden tabular-nums sm:inline">
-            · {balance.toFixed(2)} SOL
-          </span>
-        )}
-        {isError && <span className="hidden sm:inline">· RPC sin respuesta</span>}
-      </div>
+      <WalletAddressBadge
+        address={solanaAddress}
+        label={label}
+        balance={balance}
+        isError={isError}
+      />
       <Button
         variant="outline"
-        className="h-10 px-3"
+        className="h-9 px-2.5"
         onClick={() => void logout()}
         aria-label="Cerrar sesión"
         title="Cerrar sesión"
