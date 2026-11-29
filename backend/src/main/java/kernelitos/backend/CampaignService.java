@@ -34,16 +34,18 @@ class CampaignService {
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
     private final CampaignRepository campaigns;
     private final SchoolRepository schools;
+    private final CampaignImageService images;
     private final WaitlistService waitlist;
     private final EntityManager entities;
     private final ObjectMapper json;
     private final DevnetVerifier devnet;
     private final Set<String> receiptRefs;
 
-    CampaignService(CampaignRepository campaigns, SchoolRepository schools, WaitlistService waitlist, EntityManager entities, ObjectMapper json, DevnetVerifier devnet,
+    CampaignService(CampaignRepository campaigns, SchoolRepository schools, CampaignImageService images, WaitlistService waitlist, EntityManager entities, ObjectMapper json, DevnetVerifier devnet,
         @Value("${DEMO_RECEIPT_REFS:DEMO-001}") Set<String> receiptRefs) {
         this.campaigns = campaigns;
         this.schools = schools;
+        this.images = images;
         this.waitlist = waitlist;
         this.entities = entities;
         this.json = json;
@@ -152,10 +154,18 @@ class CampaignService {
         Campaign campaign = get(id);
         Map<String, Object> response = summary(campaign);
         response.put("description", campaign.description);
+        response.put("images", images.list(id));
         List<Event> timeline = new ArrayList<>();
         entities.createQuery("select d from Donation d where d.campaign.id = :id and (d.idempotencyKey = 'seed' or d.campaignStatusAfter = :funded)", Donation.class)
             .setParameter("id", id).setParameter("funded", Campaign.Status.FUNDED).getResultList()
-            .forEach(d -> timeline.add(new Event(d.idempotencyKey.equals("seed") ? "OPENED" : "FUNDED", d.creditedAt)));
+            .forEach(d -> {
+                if (d.idempotencyKey.equals("seed")) {
+                    timeline.add(new Event("OPENED", d.creditedAt));
+                }
+                if (d.campaignStatusAfter == Campaign.Status.FUNDED) {
+                    timeline.add(new Event("FUNDED", d.creditedAt));
+                }
+            });
         if (campaign.createdBy != null) {
             timeline.add(new Event("OPENED", campaign.createdAt));
         }

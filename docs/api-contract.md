@@ -1,6 +1,6 @@
 # Contrato REST del MVP
 
-Prefijo `/api/v1`. JSON y UTF-8 salvo la descarga de rendición. UUID canónico en minúsculas, fechas ISO 8601 UTC, importes en unidades menores y como strings decimales. Los DTO públicos omiten datos de donantes y credenciales. El backend escucha en 8080 y autoriza el origen de la app para la demo.
+Prefijo `/api/v1`. JSON y UTF-8 para operaciones JSON. Las subidas de imágenes usan multipart y las descargas pueden devolver bytes. UUID canónico en minúsculas, fechas ISO 8601 UTC, importes en unidades menores y como strings decimales. Los DTO públicos omiten datos de donantes y credenciales. El backend escucha en 8080 y autoriza el origen de la app para la demo.
 
 | Método y ruta | Acceso | Entrada y respuesta correcta |
 | --- | --- | --- |
@@ -17,6 +17,10 @@ Prefijo `/api/v1`. JSON y UTF-8 salvo la descarga de rendición. UUID canónico 
 | POST /donations/waitlist | DONOR | `netUsdMinor`, `fiatCurrency`, `accept` y header `Idempotency-Key` → 201 o 200 |
 | GET /me/donations | DONOR | 200 array de aportes propios |
 | GET /campaigns/{id} | Público | 200 `CampaignDetail` |
+| POST /campaigns/{id}/images | SCHOOL dueña | Multipart `file` → 201 `CampaignDetail` |
+| PUT /campaigns/{id}/images/{imageId} | SCHOOL dueña | Multipart `file` → 200 `CampaignDetail` |
+| DELETE /campaigns/{id}/images/{imageId} | SCHOOL dueña | Sin body → 204 sin contenido |
+| GET /campaigns/{id}/images/{imageId} | Público | 200 bytes de la imagen con su `Content-Type` |
 | POST /campaigns/{id}/donations/quote | Público, con límite | `DonationInput` → 200 `DonationQuote` |
 | POST /campaigns/{id}/donations | DONOR, con límite | `DonationInput`, `acceptedTotalMinor` y header `Idempotency-Key` → 201 `DonationResult`, 200 en repetición válida |
 | POST /campaigns/{id}/expenses | ADMIN | `description`, `amountUsdMinor`, `receiptRef` → 201 `CampaignDetail` |
@@ -41,7 +45,7 @@ Prefijo `/api/v1`. JSON y UTF-8 salvo la descarga de rendición. UUID canónico 
 }
 ```
 
-`CampaignDetail` agrega `description`, `timeline` (array de `{type, at}`, orden cronológico, tipos `OPENED`, `FUNDED`, `PURCHASED`, `DELIVERED`, `REPORTED`) y `report` (último `ReportMetadata` publicado o `null`).
+`CampaignDetail` agrega `description`, `images`, `timeline` (array de `{type, at}`, orden cronológico, tipos `OPENED`, `FUNDED`, `PURCHASED`, `DELIVERED`, `REPORTED`) y `report` (último `ReportMetadata` publicado o `null`).
 
 `DonationInput` tiene `netUsdMinor` positivo (USD centavos) y `fiatCurrency`. USD alcanza para P0. En este ejemplo la cotización USD→USD es exacta. Usar BigDecimal, comisión del 4% redondeada HALF_UP al centavo y procesamiento fijo de 150 centavos USD. El backend autoriza hasta el saldo disponible. Si se habilita otra moneda, documentar la tasa, el redondeo y sus ejemplos en el mismo PR.
 
@@ -120,6 +124,7 @@ Ejemplo de respuesta 201, también aplicable a PATCH con los campos actualizados
   "status":"OPEN",
   "demo":true,
   "timeline":[{"type":"OPENED","at":"2026-11-28T22:00:00Z"}],
+  "images":[],
   "report":null
 }
 ```
@@ -128,13 +133,30 @@ Ejemplo de respuesta 201, también aplicable a PATCH con los campos actualizados
 
 `DELETE /campaigns/{id}` responde 204 si está `OPEN` y sin aportes. La campaña precargada tiene un aporte seed y se conserva. La edición o eliminación con un estado incompatible devuelve 409 `INVALID_STATE`. Una escuela que intenta operar sobre una campaña ajena recibe 403.
 
-`GET /campaigns?q=biblioteca%20rural&status=OPEN` devuelve un array de `CampaignSummary`. Todas las palabras deben aparecer como subcadenas en el título, la descripción o el nombre de la escuela, sin distinguir mayúsculas ni acentos. Sin parámetros, devuelve todas las campañas.
+`GET /campaigns?q=biblioteca%20rural&status=OPEN` devuelve un array de `CampaignSummary`. Todas las palabras deben aparecer como subcadenas en el título, la descripción o el nombre de la escuela, sin distinguir mayúsculas ni acentos. Sin parámetros, devuelve todas las campañas. Una base de demo recién inicializada incluye diez campañas precargadas de tres escuelas.
 
 `GET /schools` recibe el token Bearer y devuelve, por ejemplo:
 
 ```json
 [{"id":"11111111-1111-4111-8111-111111111111","name":"Escuela Rural de Ejemplo","region":"Jujuy","verificationStatus":"VERIFIED_DEMO"}]
 ```
+
+## Imágenes de campaña
+
+Para agregar o reemplazar una imagen, enviá una única parte `file` como `multipart/form-data` y el token de la escuela dueña. Ejemplo:
+
+```bash
+curl -X POST -H "Authorization: Bearer $TOKEN" -F 'file=@aula.png' \
+  "$BACKEND_ORIGIN/api/v1/campaigns/$CAMPAIGN_ID/images"
+```
+
+Tanto la respuesta de escritura como el detalle público devuelven `images` en el orden del carrusel. Una campaña sin imágenes devuelve `[]`. Ejemplo del campo:
+
+```json
+{"images":[{"id":"33333333-3333-4333-8333-333333333333","url":"/api/v1/campaigns/1cafe660-5f30-4a6b-bcf7-e65c97edda76/images/33333333-3333-4333-8333-333333333333"}]}
+```
+
+Resolvé cada URL contra el origen del backend. El GET público devuelve la imagen con tipo `image/png`, `image/jpeg` o `image/webp` y 404 si se borró o pertenece a otra campaña. PUT conserva ID, posición y URL. DELETE devuelve 204 y libera un lugar. El límite es 3 imágenes de hasta 2 MiB y 25 megapíxeles cada una. La API valida el contenido. Una imagen inválida devuelve 400 `INVALID_IMAGE`, un archivo que supera el tamaño devuelve 413 `IMAGE_TOO_LARGE`, y un cuarto archivo devuelve 409 `IMAGE_LIMIT_REACHED`.
 
 ## Disponibilidad, lista de espera y aportes propios
 

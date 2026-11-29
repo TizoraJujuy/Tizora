@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     "spring.datasource.username=${TEST_DB_USER:sa}",
     "spring.datasource.password=${TEST_DB_PASSWORD:}",
     "TIZORA_DEMO_ADMIN_USERNAME=demo-admin",
-    "TIZORA_DEMO_SCHOOL_USERNAME=demo-school",
+    "TIZORA_DEMO_SCHOOL1_USERNAME=demo-school",
     "TIZORA_DEMO_CAMPAIGN_ID=22222222-2222-4222-8222-222222222222",
     "TIZORA_CORS_ALLOWED_ORIGIN=https://frontend.example",
     "DEMO_RECEIPT_REFS=DEMO-001",
@@ -55,7 +55,7 @@ class DemoWorkflowTests extends AuthTestProperties {
             .header("Access-Control-Request-Headers", "Authorization, Content-Type"))
             .andExpect(status().isOk())
             .andExpect(header().string("Access-Control-Allow-Origin", "https://frontend.example"));
-        http.perform(get("/api/v1/campaigns")).andExpect(jsonPath("$.length()").value(1));
+        http.perform(get("/api/v1/campaigns")).andExpect(jsonPath("$.length()").value(10));
         http.perform(get(PATH)).andExpect(jsonPath("$.creditedMinor").value("45000"))
             .andExpect(jsonPath("$.status").value("OPEN"));
         http.perform(get("/api/v1/campaigns/00000000-0000-0000-0000-000000000000")).andExpect(status().isNotFound());
