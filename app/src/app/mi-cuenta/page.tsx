@@ -20,7 +20,7 @@ export default function AccountPage() {
     ? <MyDonations key={session.user.id} session={session} />
     : <Card title="Mi cuenta"><div className="flex flex-wrap gap-4">
       <Link className="text-primary underline" href="/campaigns">Gestionar campañas</Link>
-      <Link className="text-primary underline" href="/mi-cuenta/campanas">Crear o editar campañas STORY</Link>
+      <Link className="text-primary underline" href="/mi-cuenta/campanas">Crear o editar campañas</Link>
     </div></Card>;
 }
 
