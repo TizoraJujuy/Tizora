@@ -82,7 +82,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
                 </h2>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                Registrá la compra como Administración (`ADMIN`), confirmá la entrega como Escuela (`SCHOOL`) y generá la rendición.
+                Registrá la compra como Administración (ADMIN), confirmá la entrega como Escuela (SCHOOL) y generá la rendición.
               </p>
             </div>
             <Link

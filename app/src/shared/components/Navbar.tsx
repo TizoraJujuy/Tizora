@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpenCheck, Coins, Compass, ShieldCheck, Users } from "lucide-react";
+import { WalletConnectButton } from "@/shared/components/WalletConnectButton";
 import { APP_NAME, SOLANA_NETWORK } from "@/shared/lib/constants";
 
 const navLinks = [
@@ -50,6 +51,8 @@ export function Navbar() {
             })}
           </nav>
         </div>
+
+        <WalletConnectButton />
       </div>
 
       {/* Navegación móvil */}

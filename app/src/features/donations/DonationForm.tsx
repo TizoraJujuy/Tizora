@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useWallet } from "@solana/wallet-adapter-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
 import { ApiError } from "@/shared/lib/api";
+import { shortenAddress } from "@/shared/lib/constants";
 import { formatUsdMinor, parseUsdMinor } from "@/shared/lib/usd";
 import { confirmDonation, pendingDonation, quoteDonation, type DonationQuote } from "./donations";
 
@@ -12,6 +14,7 @@ type Props = { campaignId: string; open: boolean; remainingMinor: string };
 
 export function DonationForm({ campaignId, open, remainingMinor }: Props) {
   const router = useRouter();
+  const { connected, publicKey } = useWallet();
   const inFlight = useRef(false);
   const attempt = useRef<string | null>(null);
   const [amount, setAmount] = useState("");
@@ -104,7 +107,14 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
   if (!open && !confirmed && !quote && !error) return null;
 
   return (
-    <Card title="Aporte simulado">
+    <Card
+      title="Aporte simulado"
+      description={
+        connected && publicKey
+          ? `Wallet conectada (opcional): ${shortenAddress(publicKey.toBase58(), 4)} · Devnet`
+          : "No necesitás conectar wallet para realizar un aporte simulado."
+      }
+    >
       {confirmed ? (
         <div className="space-y-3">
           <p role="status" className="font-medium text-success">Tu aporte simulado quedó acreditado.</p>
