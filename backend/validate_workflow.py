@@ -40,8 +40,14 @@ def request(opener, base, path, *, method="GET", user=None, payload=None, header
 def credentials(role, default):
     username = os.environ.get(f"TIZORA_DEMO_{role}_USERNAME", default)
     password = os.environ.get(f"TIZORA_DEMO_{role}_PASSWORD", os.environ.get(f"DEMO_{role}_PASSWORD", ""))
+    if role == "SCHOOL":
+        username = os.environ.get("TIZORA_DEMO_SCHOOL1_USERNAME", username)
+        password = os.environ.get("TIZORA_DEMO_SCHOOL1_PASSWORD", password)
+    if not username.strip():
+        raise ValueError("Definí TIZORA_DEMO_SCHOOL1_USERNAME en esta terminal.")
     if not password.strip():
-        raise ValueError(f"Definí TIZORA_DEMO_{role}_PASSWORD en esta terminal.")
+        prefix = "TIZORA_DEMO_SCHOOL1" if role == "SCHOOL" else f"TIZORA_DEMO_{role}"
+        raise ValueError(f"Definí {prefix}_PASSWORD en esta terminal.")
     return username, password
 
 
@@ -94,7 +100,7 @@ def run(args):
             state = request(opener, base, campaign + "/expenses", method="POST", user=admin, payload=expense)["status"]
             print(f"Compra registrada por ADMIN · {state}")
         if state == "PURCHASED":
-            school = login(opener, base, "SCHOOL", "school")
+            school = login(opener, base, "SCHOOL", "")
             state = request(opener, base, campaign + "/delivery", method="POST", user=school)["status"]
             print(f"Entrega confirmada por SCHOOL · {state}")
         if state not in ("DELIVERED", "REPORTED"):
