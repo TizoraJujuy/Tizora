@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { ApiError, subscribeToUnauthorized } from "@/shared/lib/api";
+import { ApiError, requestApi, subscribeToUnauthorized, type ApiRequest } from "@/shared/lib/api";
 import { getMe, type Session } from "./auth";
 
 const storageKey = "tizora:sesion";
@@ -9,6 +9,7 @@ const AuthContext = createContext<{
   session: Session | null;
   loading: boolean;
   setSession: (session: Session | null) => void;
+  request: ApiRequest;
 } | null>(null);
 
 function storedToken(token: string | null) {
@@ -99,7 +100,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [session, setSession]);
 
-  return <AuthContext.Provider value={{ session, loading, setSession }}>{children}</AuthContext.Provider>;
+  const request: ApiRequest = useCallback(async (path, options) => {
+    const token = session?.token;
+    if (!token || token !== active.current) throw new ApiError(401);
+    const headers = new Headers(options?.headers);
+    headers.set("Authorization", `Bearer ${token}`);
+    return requestApi(path, { ...options, headers });
+  }, [session?.token]);
+
+  return <AuthContext.Provider value={{ session, loading, setSession, request }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

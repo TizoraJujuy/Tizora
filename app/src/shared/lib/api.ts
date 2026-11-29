@@ -15,6 +15,8 @@ export class ApiError extends Error {
   }
 }
 
+export type ApiRequest = (path: string, options?: RequestInit) => Promise<Response>;
+
 export async function requestApi(path: string, options: RequestInit = {}) {
   const baseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080/api/v1").replace(/\/+$/, "");
   const headers = new Headers(options.headers);
