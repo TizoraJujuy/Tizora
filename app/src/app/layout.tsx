@@ -1,23 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Geist, Geist_Mono } from "next/font/google";
+import Image from "next/image";
 import { WalletProvider } from "@/shared/providers/WalletProvider";
 import { Navbar } from "@/shared/components/Navbar";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const programId = process.env.NEXT_PUBLIC_TIZORA_PROGRAM_ID || "E2jfDjosk1FqatTprQU13Soj3yT5yfEXqS28g22mNmGo";
 
 export const maxDuration = 120;
 
 export const metadata: Metadata = {
+  icons: { icon: "/brand/favicon.png" },
   title: "Tizora | Doná a una escuela, seguí el impacto",
   description:
     "Conectamos donantes con escuelas rurales de Jujuy. Aportes simples sin wallet y rendiciones verificables con SHA-256 en Solana Devnet.",
@@ -29,28 +22,32 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" data-scroll-behavior="smooth">
+    <html lang="es-AR" data-scroll-behavior="smooth">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col bg-background text-foreground antialiased`}
+        className="flex min-h-dvh flex-col bg-background font-sans text-foreground antialiased"
       >
         <WalletProvider>
+          <a href="#contenido" className="action action-primary sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50">
+            Ir al contenido
+          </a>
           <Navbar />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+          <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-5 sm:px-8 sm:py-8">
             {children}
           </main>
-          <footer className="border-t border-border/60 bg-muted/30">
-            <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <footer className="border-t border-border/60 bg-muted">
+            <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8">
               <div>
-                <p className="font-semibold text-foreground">
-                  Tizora · MVP de Hackathon (Jujuy)
-                </p>
+                <Link href="/" className="mb-2 inline-flex min-h-11 items-center gap-2 font-semibold text-primary">
+                  <Image src="/brand/tizora-symbol.png" alt="" width={32} height={32} className="size-8 object-contain" />
+                  Tizora
+                </Link>
                 <p className="mt-0.5">
-                  Aportes fiat y comprobantes simulados. Huellas SHA-256 y verificación reales sobre Solana Devnet.
+                  Aportes y comprobantes simulados. Rendiciones verificables en Solana Devnet.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-4">
                 <a
-                  href="https://explorer.solana.com/address/E2jfDjosk1FqatTprQU13Soj3yT5yfEXqS28g22mNmGo?cluster=devnet"
+                  href={`https://explorer.solana.com/address/${encodeURIComponent(programId)}?cluster=devnet`}
                   target="_blank"
                   rel="noreferrer"
                   className="font-medium text-primary hover:underline"
@@ -59,9 +56,6 @@ export default function RootLayout({
                 </a>
                 <Link href="/#como-funciona" className="hover:text-foreground hover:underline">
                   Flujo de transparencia
-                </Link>
-                <Link href="/sobre-nosotros" className="hover:text-foreground hover:underline">
-                  Sobre nosotros
                 </Link>
               </div>
             </div>

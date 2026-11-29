@@ -65,7 +65,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
           </div>
           <Link
             href={`/campaigns/${campaign.id}/verify`}
-            className="mt-4 inline-flex min-h-10 w-fit items-center gap-1.5 rounded-lg border border-border/70 px-4 text-sm font-medium text-primary transition-colors hover:bg-muted"
+            className="mt-4 action action-secondary w-fit"
           >
             Verificar rendición
             <ArrowRight className="h-4 w-4" />
@@ -87,7 +87,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
             </div>
             <Link
               href={`/campaigns/${campaign.id}/operations`}
-              className="mt-4 inline-flex min-h-10 w-fit items-center gap-1.5 rounded-lg border border-border/70 px-4 text-sm font-medium text-primary transition-colors hover:bg-muted"
+              className="mt-4 action action-secondary w-fit"
             >
               Ir a operaciones
               <ArrowRight className="h-4 w-4" />

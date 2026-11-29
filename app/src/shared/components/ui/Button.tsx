@@ -10,11 +10,11 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<Variant, string> = {
   primary:
-    "bg-primary text-primary-foreground hover:opacity-90",
+    "action-primary",
   secondary:
-    "bg-secondary text-secondary-foreground hover:opacity-90",
+    "action-secondary",
   outline:
-    "border border-border bg-transparent text-foreground hover:bg-muted",
+    "action-secondary",
   destructive:
     "bg-destructive text-destructive-foreground hover:opacity-90",
 };
@@ -30,11 +30,11 @@ export function Button({
   return (
     <button
       disabled={disabled || isLoading}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-[transform,opacity,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${variantClasses[variant]} ${className}`}
+      className={`action cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${variantClasses[variant]} ${className}`}
       {...props}
     >
       {isLoading && (
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        <span aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin rounded-full border-2 border-current border-t-transparent" />
       )}
       {children}
     </button>

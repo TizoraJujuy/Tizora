@@ -1,0 +1,25 @@
+/* Tizora Light — tokens oficiales de interfaz */
+:root {
+  color-scheme: light;
+  --primary: #34246D;
+  --primary-hover: #2A1C59;
+  --secondary: #633874;
+  --accent: #97678C;
+  --rose: #BF96A5;
+  --background: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-soft: #F7F1F5;
+  --border: #E8DFE9;
+  --text-primary: #24212C;
+  --text-secondary: #625B6B;
+  --text-on-primary: #FFFFFF;
+  --success: #166B49;
+  --success-bg: #E8F5ED;
+  --warning: #855510;
+  --warning-bg: #FFF4DC;
+  --error: #A62D41;
+  --error-bg: #FDECEF;
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --shadow-card: 0 4px 20px rgb(52 36 109 / 6%);
+}
