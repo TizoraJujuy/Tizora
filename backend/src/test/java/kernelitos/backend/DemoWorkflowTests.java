@@ -161,6 +161,47 @@ class DemoWorkflowTests extends AuthTestProperties {
             .andExpect(jsonPath("$.status").value("CREDITED_DEMO"));
     }
 
+    @Test
+    void donorRankingExcludesAnonymousAndOrdersByHighestAmount() throws Exception {
+        seed.run(null);
+        String campaignPath = "/api/v1/campaigns/22222222-2222-4222-8222-222222222232";
+        http.perform(post("/api/v1/auth/register").contentType("application/json").content(json.writeValueAsString(
+            java.util.Map.of("role", "DONOR", "email", "ana-rank@example.test", "name", "Ana", "password", SCHOOL_PASSWORD))))
+            .andExpect(status().isCreated());
+        http.perform(post("/api/v1/auth/register").contentType("application/json").content(json.writeValueAsString(
+            java.util.Map.of("role", "DONOR", "email", "beto-rank@example.test", "name", "Beto", "password", SCHOOL_PASSWORD))))
+            .andExpect(status().isCreated());
+        String ana = login("ana-rank@example.test", SCHOOL_PASSWORD);
+        String beto = login("beto-rank@example.test", SCHOOL_PASSWORD);
+
+        // Anonymous donation (2000 net -> 80 + 150 = 2230 total)
+        http.perform(post(campaignPath + "/donations").header("Idempotency-Key", "rank-anon")
+            .contentType("application/json")
+            .content("{\"fiatCurrency\":\"USD\",\"netUsdMinor\":\"2000\",\"acceptedTotalMinor\":\"2230\"}"))
+            .andExpect(status().isCreated());
+        // Ana donates 1000 net -> 1190 total
+        http.perform(post(campaignPath + "/donations").header("Authorization", ana).header("Idempotency-Key", "rank-ana")
+            .contentType("application/json")
+            .content("{\"fiatCurrency\":\"USD\",\"netUsdMinor\":\"1000\",\"acceptedTotalMinor\":\"1190\"}"))
+            .andExpect(status().isCreated());
+        // Beto donates 3000 net -> 120 + 150 = 3270 total
+        http.perform(post(campaignPath + "/donations").header("Authorization", beto).header("Idempotency-Key", "rank-beto")
+            .contentType("application/json")
+            .content("{\"fiatCurrency\":\"USD\",\"netUsdMinor\":\"3000\",\"acceptedTotalMinor\":\"3270\"}"))
+            .andExpect(status().isCreated());
+
+        http.perform(get(campaignPath))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.donorRanking.length()").value(2))
+            .andExpect(jsonPath("$.donorRanking[0].rank").value(1))
+            .andExpect(jsonPath("$.donorRanking[0].donorName").value("Beto"))
+            .andExpect(jsonPath("$.donorRanking[0].totalMinor").value("3000"))
+            .andExpect(jsonPath("$.donorRanking[0].donatedAt").isNotEmpty())
+            .andExpect(jsonPath("$.donorRanking[1].rank").value(2))
+            .andExpect(jsonPath("$.donorRanking[1].donorName").value("Ana"))
+            .andExpect(jsonPath("$.donorRanking[1].totalMinor").value("1000"));
+    }
+
     private int donate(String payload, String donor) throws Exception {
         return http.perform(post(PATH + "/donations").header("Idempotency-Key", "demo-flow").header("Authorization", donor)
             .contentType("application/json").content(payload)).andReturn().getResponse().getStatus();

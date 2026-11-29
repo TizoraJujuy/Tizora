@@ -174,8 +174,8 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
                   <div className="text-sm font-semibold text-foreground">Donar como anónimo</div>
                   <div className="text-xs text-muted-foreground mt-0.5">
                     {connected && publicKey
-                      ? "Aportá con tu wallet sin iniciar sesión."
-                      : "Aporte directo sin registrarte."}
+                      ? "Aportá con tu wallet sin iniciar sesión (no aparece en el ranking)."
+                      : "Aporte directo sin registrarte (no aparece en el ranking)."}
                   </div>
                 </button>
                 <button
@@ -191,7 +191,7 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
                 >
                   <div className="text-sm font-semibold text-foreground">Iniciar sesión para seguir el impacto</div>
                   <div className="text-xs text-muted-foreground mt-0.5">
-                    Guardá historial y seguí la rendición.
+                    Guardá historial y aparecé con tu nombre en el ranking de donantes.
                   </div>
                 </button>
               </div>
@@ -199,8 +199,8 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
               {donationMode === "anonymous" && (
                 <p className="text-xs text-muted-foreground pt-1">
                   {connected && publicKey
-                    ? `Se registrará como donación anónima asociada a tu wallet ${shortenAddress(publicKey.toBase58(), 4)} en Devnet.`
-                    : "Tu donación se acreditará de forma anónima sin quedar vinculada a ninguna cuenta."}
+                    ? `Se registrará como donación anónima asociada a tu wallet ${shortenAddress(publicKey.toBase58(), 4)} en Devnet. Suma a la meta, pero no figura en el ranking.`
+                    : "Tu donación suma a la meta de forma anónima, sin quedar vinculada a ninguna cuenta ni figurar en el ranking de donantes."}
                 </p>
               )}
             </div>

@@ -197,7 +197,33 @@ class CampaignService {
         }
         response.put("report", published ? metadata(report) : null);
         response.put("timeline", timeline.stream().sorted(Comparator.comparing(Event::at)).toList());
+        response.put("donorRanking", donorRanking(id));
         return response;
+    }
+
+    private List<DonorRank> donorRanking(UUID campaignId) {
+        List<Object[]> rows = entities.createQuery(
+                "select u.name, sum(d.netUsdMinor), max(d.creditedAt) " +
+                "from Donation d join d.donor u " +
+                "where d.campaign.id = :id and d.status = 'CREDITED_DEMO' " +
+                "and d.idempotencyKey <> 'seed' and u.role = :role " +
+                "group by u.id, u.name " +
+                "order by sum(d.netUsdMinor) desc, max(d.creditedAt) desc",
+                Object[].class)
+            .setParameter("id", campaignId)
+            .setParameter("role", AppUser.Role.DONOR)
+            .getResultList();
+        List<DonorRank> ranking = new ArrayList<>(rows.size());
+        for (int i = 0; i < rows.size(); i++) {
+            Object[] row = rows.get(i);
+            ranking.add(new DonorRank(
+                i + 1,
+                (String) row[0],
+                Long.toString(((Number) row[1]).longValue()),
+                (Instant) row[2]
+            ));
+        }
+        return ranking;
     }
 
     Quote quote(UUID id, String currency, String netMinor) {
@@ -435,5 +461,6 @@ class CampaignService {
     record Quote(String netUsdMinor, String fiatCurrency, String netFiatMinor, String platformFeeMinor,
                  String processingFeeMinor, String totalMinor, String quoteRate, String mode) {}
     record Event(String type, Instant at) {}
+    record DonorRank(int rank, String donorName, String totalMinor, Instant donatedAt) {}
     record WriteResult(boolean created, Map<String, Object> body) {}
 }

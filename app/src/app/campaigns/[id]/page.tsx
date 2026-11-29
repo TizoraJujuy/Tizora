@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BadgeCheck, ClipboardCheck, ShieldCheck } from "lucide-react";
 import { notFound } from "next/navigation";
+import { CampaignDonorRanking } from "@/features/donations/CampaignDonorRanking";
 import { DonationForm } from "@/features/donations/DonationForm";
 import { StoryContent, StoryPhoto } from "@/features/stories/StoryContent";
 import { CampaignLoadError } from "@/shared/components/CampaignLoadError";
@@ -59,6 +60,8 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
       )}
 
       <CampaignTimeline timeline={campaign.timeline} />
+
+      <CampaignDonorRanking ranking={campaign.donorRanking ?? []} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card className="flex flex-col justify-between">

@@ -17,6 +17,15 @@ const campaignSummary = z.object({
   demo: z.boolean(),
 });
 
+export const donorRankingEntry = z.object({
+  rank: z.number().int().positive(),
+  donorName: z.string(),
+  totalMinor: z.string().regex(/^[0-9]+$/),
+  donatedAt: z.iso.datetime(),
+});
+
+export type DonorRankingEntry = z.infer<typeof donorRankingEntry>;
+
 export const campaignDetail = campaignSummary.extend({
   description: z.string().nullable().transform((value) => value ?? ""),
   templateKey: z.literal("STORY").optional(),
@@ -30,6 +39,7 @@ export const campaignDetail = campaignSummary.extend({
     type: z.enum(["OPENED", "FUNDED", "PURCHASED", "DELIVERED", "REPORTED"]),
     at: z.iso.datetime(),
   })),
+  donorRanking: z.array(donorRankingEntry).optional(),
 });
 
 export type CampaignSummary = z.infer<typeof campaignSummary>;
