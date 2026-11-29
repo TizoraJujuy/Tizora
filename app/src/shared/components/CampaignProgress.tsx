@@ -30,10 +30,10 @@ export function CampaignProgress({ campaign }: { campaign: CampaignSummary }) {
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="h-2 w-full overflow-hidden rounded-full bg-muted"
+        className="h-2 w-full overflow-hidden rounded-full bg-progress-track"
       >
         <div
-          className="h-full rounded-full bg-secondary"
+          className="h-full rounded-full bg-progress-fill"
           style={{ width: `${percent}%` }}
         />
       </div>

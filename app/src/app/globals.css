@@ -1,6 +1,6 @@
 @import "@solana/wallet-adapter-react-ui/styles.css";
 @import "tailwindcss";
-@import "./tizora-light.css";
+@import "./tizora-themes.css";
 
 @font-face {
   font-family: Inter;
@@ -19,6 +19,14 @@
 }
 
 @theme inline {
+  --color-header: var(--header-bg);
+  --color-footer: var(--footer-bg);
+  --color-chrome: var(--header-text);
+  --color-chrome-muted: var(--header-muted);
+  --color-chrome-outline: var(--chrome-outline);
+  --color-control-border: var(--control-border);
+  --color-progress-track: var(--progress-track);
+  --color-progress-fill: var(--progress-fill);
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-foreground: var(--text-primary);
@@ -34,10 +42,10 @@
   --color-destructive: var(--error);
   --color-destructive-foreground: var(--text-on-primary);
   --color-success: var(--success);
-  --color-success-surface: var(--success-bg);
+  --color-success-surface: var(--tizora-success-bg);
   --color-warning: var(--warning);
-  --color-warning-surface: var(--warning-bg);
-  --color-error-surface: var(--error-bg);
+  --color-warning-surface: var(--tizora-warning-bg);
+  --color-error-surface: var(--tizora-error-bg);
   --font-sans: Inter, system-ui, sans-serif;
   --radius-panel: var(--radius-card);
   --radius-field: var(--radius-control);
@@ -46,12 +54,12 @@
 
 @layer base {
   h1, h2, h3 {
-    color: var(--primary);
+    color: var(--heading);
     font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
   }
 
   :focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--focus);
     outline-offset: 3px;
   }
 
@@ -61,7 +69,7 @@
 }
 
 @utility control {
-  @apply min-h-11 rounded-field border border-accent bg-surface px-3 text-base;
+  @apply min-h-11 rounded-field border border-control-border bg-surface px-3 text-base;
 }
 
 @utility action {
@@ -76,10 +84,66 @@
   @apply border border-secondary bg-surface text-secondary hover:bg-muted active:bg-muted;
 }
 
-[data-sonner-toaster][data-sonner-theme="light"] {
+.tizora-chrome :focus-visible {
+  outline-color: var(--header-text);
+}
+
+@media (hover: hover) {
+  .chrome-control:hover {
+    background-color: var(--chrome-hover);
+  }
+}
+
+.chrome-control:active {
+  background-color: var(--chrome-active);
+}
+
+.chrome-wallet .action {
+  background-color: var(--chrome-hover);
+  border: 1px solid var(--chrome-outline);
+  color: var(--header-text);
+}
+
+.theme-sun,
+[data-theme="dark"] .theme-moon {
+  display: none;
+}
+
+[data-theme="dark"] .theme-sun {
+  display: block;
+}
+
+.tizora-chrome .wallet-adapter-button-trigger {
+  background-color: var(--chrome-hover);
+  border: 1px solid var(--chrome-outline);
+  color: var(--header-text);
+}
+
+.chrome-wallet .action:active,
+.tizora-chrome .wallet-adapter-button-trigger:not([disabled]):active {
+  background-color: var(--chrome-active);
+}
+
+@media (hover: hover) {
+  .chrome-wallet .action:not([disabled]):hover,
+  .tizora-chrome .wallet-adapter-button-trigger:not([disabled]):hover {
+    background-color: var(--chrome-active);
+  }
+}
+
+[data-sonner-toaster][data-sonner-theme].tizora-toaster {
   --normal-bg: var(--surface);
   --normal-border: var(--border);
   --normal-text: var(--text-primary);
+  --success-bg: var(--tizora-success-bg);
+  --success-border: var(--border);
+  --success-text: var(--success);
+  --warning-bg: var(--tizora-warning-bg);
+  --warning-border: var(--border);
+  --warning-text: var(--warning);
+  --error-bg: var(--tizora-error-bg);
+  --error-border: var(--border);
+  --error-text: var(--error);
 }
 
 .wallet-adapter-button-trigger,
@@ -138,7 +202,7 @@
 .wallet-adapter-modal-list-more:focus-visible,
 .wallet-adapter-modal-middle-button:focus-visible,
 .wallet-adapter-modal-button-close:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
