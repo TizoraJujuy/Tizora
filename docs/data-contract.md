@@ -4,7 +4,7 @@ Mantener persistencia en `backend/` con JPA. IDs UUID, FKs explícitas y fechas 
 
 | Tabla | Campos mínimos y restricciones |
 | --- | --- |
-| `schools` | `id`, `name`, `region`, `verification_status`. El registro de SCHOOL crea una escuela `PENDING` en la misma transacción que el usuario. La escuela seed conserva `VERIFIED_DEMO`. |
+| `schools` | `id`, `name`, `region`, `verification_status`. El registro de SCHOOL crea una escuela `PENDING` en la misma transacción que el usuario. Las escuelas seed conservan `VERIFIED_DEMO`. ADMIN decide `PENDING` → `VERIFIED` o `REJECTED` bajo un bloqueo de escritura en la fila de la escuela. Repetir la misma decisión conserva el estado. |
 | `users` | `id`, `email` único (normalizado a minúsculas), `name`, `password_hash` BCrypt, `role` (DONOR, SCHOOL, ADMIN), `school_id` FK para SCHOOL y nulo para los demás roles, `created_at`. Las credenciales demo se configuran por variables de entorno. |
 | `campaigns` | `id`, `school_id`, `title`, `description`, `goal_minor` positivo, `currency` USD, `status`, `created_by` FK a `users`, `created_at`, `updated_at`, `funded_at`, `delivery_confirmed_at/by`. |
 | `campaign_images` | `id`, `campaign_id` FK con borrado en cascada, `position` para el carrusel, `media_type` validado y `content` como `bytea`. UNIQUE (campaign_id, position). |
@@ -19,6 +19,8 @@ Mantener persistencia en `backend/` con JPA. IDs UUID, FKs explícitas y fechas 
 
 - Los aportes directos nuevos guardan el `donor_id`. Los aportes anteriores y sintéticos pueden conservarlo nulo. Solo participan en el historial los aportes del usuario autenticado.
 - La lista no suma acreditaciones hasta asignar. Serializar altas de lista y creación de campañas con un bloqueo sobre la escuela seed original. La creación asigna en orden de `queue_position` y persiste en la misma transacción la campaña, los aportes acreditados y el vínculo de cada entrada `ASSIGNED`. La entrada conserva su ID y el aporte acreditado se muestra una sola vez en el historial.
+
+- Las estadísticas administrativas cuentan campañas por estado y suman únicamente aportes `CREDITED_DEMO` en unidades menores. La API de administración omite los hashes de contraseña.
 
 - Las campañas creadas por API guardan el usuario autor y las fechas de creación y edición. Las filas previas pueden tener estos campos nulos. Usar el mismo bloqueo por campaña para editar meta, borrar y acreditar aportes.
 

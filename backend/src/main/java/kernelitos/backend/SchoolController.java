@@ -16,9 +16,13 @@ class SchoolController {
     @GetMapping("/api/v1/schools")
     List<SchoolSummary> schools() {
         return schools.findAllByOrderByNameAscIdAsc().stream()
-            .map(school -> new SchoolSummary(school.id, school.name, school.region, school.verificationStatus))
+            .map(SchoolSummary::from)
             .toList();
     }
 
-    record SchoolSummary(UUID id, String name, String region, String verificationStatus) {}
+    record SchoolSummary(UUID id, String name, String region, String verificationStatus) {
+        static SchoolSummary from(School school) {
+            return new SchoolSummary(school.id, school.name, school.region, school.verificationStatus);
+        }
+    }
 }
