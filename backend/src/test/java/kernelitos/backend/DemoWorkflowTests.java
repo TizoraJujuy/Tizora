@@ -100,12 +100,12 @@ class DemoWorkflowTests extends AuthTestProperties {
 
         var executor = Executors.newFixedThreadPool(2);
         try {
-            var results = executor.invokeAll(List.<Callable<Integer>>of(() -> donate(DONATION), () -> donate(DONATION)));
+            var results = executor.invokeAll(List.<Callable<Integer>>of(() -> donate(DONATION, donor), () -> donate(DONATION, donor)));
             assertThat(List.of(results.get(0).get(), results.get(1).get())).containsExactlyInAnyOrder(200, 201);
         } finally {
             executor.shutdownNow();
         }
-        assertThat(donate(DONATION.replace("5350", "5351"))).isEqualTo(409);
+        assertThat(donate(DONATION.replace("5350", "5351"), donor)).isEqualTo(409);
         seed.run(null);
         http.perform(get(PATH)).andExpect(jsonPath("$.creditedMinor").value("50000"))
             .andExpect(jsonPath("$.status").value("FUNDED"));
@@ -135,11 +135,11 @@ class DemoWorkflowTests extends AuthTestProperties {
             .content("{\"signature\":\"" + "1".repeat(64) + "\"}")).andExpect(status().isServiceUnavailable());
         http.perform(get(PATH + "/reports/1").header("Authorization", ADMIN))
             .andExpect(jsonPath("$.status").value("PENDING_CHAIN"));
-        assertThat(donate(DONATION)).isEqualTo(200);
+        assertThat(donate(DONATION, donor)).isEqualTo(200);
     }
 
-    private int donate(String payload) throws Exception {
-        return http.perform(post(PATH + "/donations").header("Idempotency-Key", "demo-flow").header("Authorization", ADMIN)
+    private int donate(String payload, String donor) throws Exception {
+        return http.perform(post(PATH + "/donations").header("Idempotency-Key", "demo-flow").header("Authorization", donor)
             .contentType("application/json").content(payload)).andReturn().getResponse().getStatus();
     }
 
