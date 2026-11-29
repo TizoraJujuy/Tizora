@@ -32,7 +32,7 @@ class CampaignStoryService {
 
     Campaign create(UUID actorId, String title) {
         AppUser owner = schoolActor(actorId);
-        Campaign campaign = new Campaign(UUID.randomUUID(), owner.school, text(title, 3, 80),
+        Campaign campaign = new Campaign(UUID.randomUUID(), owner.getSchool(), text(title, 3, 80),
             null, 0, owner);
         campaign.templateKey = "STORY";
         campaign.publicationStatus = DRAFT;
@@ -182,7 +182,7 @@ class CampaignStoryService {
 
     private void requireAdmin(UUID actorId) {
         AppUser actor = entities.find(AppUser.class, actorId);
-        if (actor == null || actor.role != AppUser.Role.ADMIN) {
+        if (actor == null || actor.getRole() != AppUser.Role.ADMIN) {
             throw forbidden();
         }
     }
@@ -198,8 +198,8 @@ class CampaignStoryService {
     }
 
     private void requireOwner(Campaign campaign, AppUser actor) {
-        if (!campaign.school.getId().equals(actor.school.getId()) ||
-            !campaign.createdBy.getId().equals(actor.id)) {
+        if (!campaign.school.getId().equals(actor.getSchool().getId()) ||
+            !campaign.createdBy.getId().equals(actor.getId())) {
             throw forbidden();
         }
     }
@@ -215,7 +215,8 @@ class CampaignStoryService {
 
     private AppUser schoolActor(UUID actorId) {
         AppUser actor = entities.find(AppUser.class, actorId);
-        if (actor == null || actor.role != AppUser.Role.SCHOOL || actor.school == null || !actor.school.isVerified()) {
+        if (actor == null || actor.getRole() != AppUser.Role.SCHOOL ||
+            actor.getSchool() == null || !actor.getSchool().isVerified()) {
             throw forbidden();
         }
         return actor;
