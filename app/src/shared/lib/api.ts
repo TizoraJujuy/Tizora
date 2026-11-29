@@ -2,12 +2,20 @@ import { z } from "zod";
 
 const apiError = z.object({ code: z.string() });
 const apiTimeoutMs = 90_000;
+const unauthorizedListeners = new Set<(authorization: string) => void>();
+
+export function subscribeToUnauthorized(listener: (authorization: string) => void) {
+  unauthorizedListeners.add(listener);
+  return () => { unauthorizedListeners.delete(listener); };
+}
 
 export class ApiError extends Error {
   constructor(public readonly status: number, public readonly code?: string) {
     super(`La API respondió con HTTP ${status}`);
   }
 }
+
+export type ApiRequest = (path: string, options?: RequestInit) => Promise<Response>;
 
 export async function requestApi(path: string, options: RequestInit = {}) {
   const baseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080/api/v1").replace(/\/+$/, "");
@@ -37,6 +45,10 @@ export async function requestApi(path: string, options: RequestInit = {}) {
     signal,
   });
   if (!response.ok) {
+    const authorization = headers.get("Authorization");
+    if (response.status === 401 && authorization?.startsWith("Bearer ") && typeof window !== "undefined") {
+      unauthorizedListeners.forEach((listener) => listener(authorization));
+    }
     const error = apiError.safeParse(await response.json().catch(() => null));
     throw new ApiError(response.status, error.data?.code);
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/shared/components/ui/Button";
 import { ApiError } from "@/shared/lib/api";
 import { useAuth } from "./AuthProvider";
@@ -8,6 +8,7 @@ import { login, register } from "./auth";
 
 export function AuthForm({ donorOnly = false }: { donorOnly?: boolean }) {
   const { setSession } = useAuth();
+  const emailField = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<"login" | "register">("login");
   const [role, setRole] = useState<"DONOR" | "SCHOOL">("DONOR");
   const [busy, setBusy] = useState(false);
@@ -66,12 +67,24 @@ export function AuthForm({ donorOnly = false }: { donorOnly?: boolean }) {
           </>
         )}
         <label className="block text-sm">{registering ? "Correo electrónico" : "Usuario o correo electrónico"}
-          <input name="email" type={registering ? "email" : "text"} autoComplete="username" className="control block w-full" required maxLength={254} />
+          <input ref={emailField} name="email" type={registering ? "email" : "text"} autoComplete="username" className="control block w-full" required maxLength={254} />
         </label>
         <label className="block text-sm">Contraseña
           <input name="password" type="password" autoComplete={registering ? "new-password" : "current-password"} className="control block w-full"
             required minLength={registering ? 8 : undefined} maxLength={72} />
         </label>
+        {!registering && !donorOnly && process.env.NODE_ENV === "development" && (
+          <div className="flex flex-wrap gap-2">
+            {([
+              ["Admin", process.env.NEXT_PUBLIC_DEMO_ADMIN_EMAIL],
+              ["Escuela", process.env.NEXT_PUBLIC_DEMO_SCHOOL_EMAIL],
+            ] as const).map(([label, email]) => email && (
+              <Button key={label} type="button" variant="outline" onClick={() => {
+                if (emailField.current) emailField.current.value = email;
+              }}>Usar usuario de {label}</Button>
+            ))}
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" isLoading={busy}>{registering ? "Crear cuenta" : "Ingresar"}</Button>
           <Button type="button" variant="outline" onClick={() => { setMode(registering ? "login" : "register"); setError(""); }}>
