@@ -14,6 +14,10 @@ class School {
 
     protected School() {}
 
+    public UUID getId() {
+        return id;
+    }
+
     School(UUID id, String name, String region) {
         this.id = id;
         this.name = name;

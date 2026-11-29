@@ -79,8 +79,8 @@ class CampaignController {
 
     @PostMapping("/campaigns/{id}/delivery")
     Map<String, Object> deliver(@PathVariable UUID id, Authentication authentication) {
-        ApiSecurity.SchoolUser school = (ApiSecurity.SchoolUser) authentication.getPrincipal();
-        return service.deliver(id, school.schoolId, school.getUsername());
+        var token = (org.springframework.security.oauth2.jwt.Jwt) authentication.getPrincipal();
+        return service.deliver(id, UUID.fromString(token.getClaimAsString("schoolId")), token.getSubject());
     }
 
     @PostMapping("/campaigns/{id}/reports")

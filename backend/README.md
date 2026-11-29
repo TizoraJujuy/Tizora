@@ -20,8 +20,8 @@ Tizora permite seguir el financiamiento, la compra y la entrega de materiales es
 
 | Operación | Autorización |
 | --- | --- |
-| Consultar campañas, simular un aporte o verificar una rendición publicada | Acceso público |
-| Registrar la compra, confirmar la entrega o generar la rendición | Credenciales HTTP Basic del rol correspondiente |
+| Consultar campañas, cotizar un aporte o verificar una rendición publicada | Acceso público |
+| Registrar un aporte, registrar la compra, confirmar la entrega o generar la rendición | JWT Bearer del rol correspondiente |
 | Publicar la huella en Solana Devnet | Firma de la billetera autorizada de Tizora desde el cliente de publicación |
 
 Spring Boot recibe la firma pública, verifica la transacción por RPC y publica la rendición en la API después de validar el programa, la autoridad y el SHA-256. Las claves privadas permanecen en el entorno del firmante. El selector de billeteras del frontend no interviene en este flujo.
@@ -43,13 +43,14 @@ Editá `.env.evaluation` como archivo de Bash y completá las variables siguient
 | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Conexión y credenciales de PostgreSQL |
 | `TIZORA_DEMO_ADMIN_USERNAME`, `TIZORA_DEMO_ADMIN_PASSWORD` | Usuario y contraseña de `ADMIN`. El nombre predeterminado es `admin` |
 | `TIZORA_DEMO_SCHOOL_USERNAME`, `TIZORA_DEMO_SCHOOL_PASSWORD` | Usuario y contraseña de `SCHOOL`. El nombre predeterminado es `school` |
+| `TIZORA_JWT_SECRET` | Secreto de firma HS256 de al menos 32 bytes. Requerido para arrancar. |
 | `TIZORA_CORS_ALLOWED_ORIGIN` | Origen exacto del frontend. Predeterminado `http://localhost:3000` |
 | `TIZORA_DEMO_CAMPAIGN_ID` | UUID del seed. Conservá el mismo valor al reiniciar con la misma base |
 | `DEMO_RECEIPT_REFS` | Comprobantes permitidos separados por comas. Valor predeterminado `DEMO-001` |
 | `SOLANA_IDL_PATH`, `TIZORA_PROGRAM_ID` | Ruta absoluta al IDL y dirección pública del mismo programa. Requeridos para el flujo de publicación |
 | `SOLANA_RPC_URL` | RPC de Devnet. Predeterminado `https://api.devnet.solana.com` |
 
-El archivo de ejemplo usa `DEMO_ADMIN_PASSWORD`, `DEMO_SCHOOL_PASSWORD` y `FRONTEND_ORIGIN`. Las variables `TIZORA_…` de la tabla permiten personalizar esos valores. Si se omite la contraseña de un rol, su usuario queda deshabilitado.
+El archivo de ejemplo usa `DEMO_ADMIN_PASSWORD`, `DEMO_SCHOOL_PASSWORD` y `FRONTEND_ORIGIN`. Las variables `TIZORA_…` de la tabla permiten personalizar esos valores. Si se omite la contraseña de un rol, el seed no crea ese usuario. Al reiniciar, el seed conserva las cuentas ya creadas.
 
 Para **cada evaluación que vaya a publicar en Devnet**, prepará una base vacía y guardá un UUID nuevo en `.env.evaluation`. La cuenta de Solana de la rendición depende de la campaña y la versión. Volver a usar ese par con un JSON diferente provoca un conflicto. Podés generar el UUID con `python3 -c 'import uuid; print(uuid.uuid4())'`.
 
