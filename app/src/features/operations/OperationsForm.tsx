@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRef, useState, type FormEvent } from "react";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { CampaignProgress } from "@/shared/components/CampaignProgress";
 import { CampaignTimeline } from "@/shared/components/CampaignTimeline";
 import { Button } from "@/shared/components/ui/Button";
@@ -17,7 +19,7 @@ type Action = "purchase" | "delivery" | "report" | "download" | "publish";
 
 function operationError(cause: unknown) {
   if (!(cause instanceof ApiError)) return "No pudimos completar la operación. Volvé a intentarlo.";
-  if (cause.status === 401) return "Las credenciales son incorrectas.";
+  if (cause.status === 401) return "La sesión venció. Volvé a ingresar."
   if (cause.status === 403) return "El rol o la escuela de estas credenciales no autorizan esta operación.";
   if (cause.status === 400) return "Revisá los datos y la referencia del comprobante de demo.";
   if (cause.status === 409) return "El estado de la campaña o la prueba de publicación no permite esta operación.";
@@ -25,36 +27,27 @@ function operationError(cause: unknown) {
 }
 
 export function OperationsForm({ initialCampaign }: { initialCampaign: CampaignDetail }) {
-  const [role, setRole] = useState<"ADMIN" | "SCHOOL">("ADMIN");
+  const { session } = useAuth();
+  const role = session?.user.role;
   const [campaign, setCampaign] = useState(initialCampaign);
   const [report, setReport] = useState<ReportMetadata | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(false);
   const inFlight = useRef(false);
-
-  useEffect(() => setReady(true), []);
 
   const admin = role === "ADMIN";
   const purchase = admin && campaign.status === "FUNDED";
-  const delivery = !admin && campaign.status === "PURCHASED";
+  const delivery = role === "SCHOOL" && session?.user.schoolId === campaign.school.id && campaign.status === "PURCHASED";
   const generate = admin && campaign.status === "DELIVERED" && !report;
   const pending = admin && report?.status === "PENDING_CHAIN" ? report : null;
 
   async function handleOperation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (inFlight.current) return;
+    if (inFlight.current || !session) return;
     const data = new FormData(event.currentTarget);
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const action = submitter?.value as Action | undefined;
-    const username = String(data.get("username") ?? "").trim();
-    const password = String(data.get("password") ?? "");
-    if (!username || username.includes(":") || !password) {
-      setError("Ingresá el usuario y la contraseña de demo. El usuario no puede contener dos puntos.");
-      return;
-    }
-
     const description = String(data.get("description") ?? "").trim();
     const amountUsdMinor = parseUsdMinor(String(data.get("amount") ?? ""));
     const receiptRef = String(data.get("receiptRef") ?? "").trim();
@@ -72,11 +65,11 @@ export function OperationsForm({ initialCampaign }: { initialCampaign: CampaignD
     setBusy(true);
     setMessage("");
     setError("");
-    const credentials = { username, password };
+    const token = session.token;
     try {
       if ((action === "download" || action === "publish") && pending) {
         if (action === "download") {
-          const blob = await downloadPendingReport(campaign.id, pending.version, credentials);
+          const blob = await downloadPendingReport(campaign.id, pending.version, token);
           const url = URL.createObjectURL(blob);
           const link = document.createElement("a");
           link.href = url;
@@ -85,7 +78,7 @@ export function OperationsForm({ initialCampaign }: { initialCampaign: CampaignD
           setTimeout(() => URL.revokeObjectURL(url), 1000);
           setMessage("Se inició la descarga del archivo original de la rendición.");
         } else {
-          const published = await confirmPublication(campaign.id, pending.version, credentials, signature);
+          const published = await confirmPublication(campaign.id, pending.version, token, signature);
           setReport(published);
           const updated = await getCampaign(campaign.id).catch(() => null);
           if (updated) setCampaign(updated);
@@ -102,7 +95,7 @@ export function OperationsForm({ initialCampaign }: { initialCampaign: CampaignD
             ? { type: "reports" as const }
             : null;
       if (!operation) return;
-      const result = await runOperation(campaign.id, credentials, operation);
+      const result = await runOperation(campaign.id, token, operation);
       if (result.campaign) setCampaign(result.campaign);
       if (result.report) setReport(result.report);
       setMessage(operation.type === "expenses" ? "Compra registrada." :
@@ -118,30 +111,12 @@ export function OperationsForm({ initialCampaign }: { initialCampaign: CampaignD
   return (
     <>
       <Card title="Estado de la campaña"><CampaignProgress campaign={campaign} /></Card>
-      <Card title="Operar con un rol de demo">
-        <label className="block text-sm font-medium">
-          Rol
-          <select
-            value={role}
-            disabled={busy}
-            className={`mt-1 ${fieldClass}`}
-            onChange={(event) => {
-              setRole(event.target.value === "ADMIN" ? "ADMIN" : "SCHOOL");
-              setError("");
-              setMessage("");
-            }}
-          >
-            <option value="ADMIN">Administración</option>
-            <option value="SCHOOL">Escuela</option>
-          </select>
-        </label>
-        {(purchase || delivery || generate || pending) ? (
-          <form key={role} autoComplete="off" onSubmit={handleOperation} className="mt-4 space-y-4">
-            <fieldset disabled={busy || !ready} className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-sm">Usuario<input className={fieldClass} name="username" autoComplete="off" required /></label>
-                <label className="text-sm">Contraseña<input className={fieldClass} name="password" type="password" autoComplete="off" required /></label>
-              </div>
+      <Card title="Operaciones de campaña">
+        {!session ? (
+          <Link className="text-primary underline" href="/login">Ingresá para operar la campaña</Link>
+        ) : (purchase || delivery || generate || pending) ? (
+          <form key={role} onSubmit={handleOperation} className="mt-4 space-y-4">
+            <fieldset disabled={busy} className="space-y-4">
               {purchase && (
                 <>
                   <label className="block text-sm">Descripción<input className={fieldClass} name="description" required /></label>

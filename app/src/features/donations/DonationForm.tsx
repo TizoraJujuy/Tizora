@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AuthForm } from "@/features/auth/AuthForm";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/components/ui/Button";
@@ -14,6 +16,8 @@ type Props = { campaignId: string; open: boolean; remainingMinor: string };
 
 export function DonationForm({ campaignId, open, remainingMinor }: Props) {
   const router = useRouter();
+  const { session } = useAuth();
+  const donorId = session?.user.role === "DONOR" ? session.user.id : undefined;
   const { connected, publicKey } = useWallet();
   const inFlight = useRef(false);
   const attempt = useRef<string | null>(null);
@@ -23,9 +27,12 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
   const [retry, setRetry] = useState(false);
   const [error, setError] = useState("");
   const [confirmed, setConfirmed] = useState(false);
-  const storageKey = `tizora:aporte-pendiente:${campaignId}`;
+  const storageKey = donorId ? `tizora:aporte-pendiente:${campaignId}:${donorId}` : null;
 
   useEffect(() => {
+    attempt.current = null;
+    setRetry(false);
+    if (!storageKey) return;
     try {
       const saved = sessionStorage.getItem(storageKey);
       if (!saved) return;
@@ -40,6 +47,7 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
   }, [storageKey]);
 
   function storeAttempt(value?: { key: string; quote: DonationQuote }) {
+    if (!storageKey) return;
     try {
       if (value) sessionStorage.setItem(storageKey, JSON.stringify(value));
       else sessionStorage.removeItem(storageKey);
@@ -72,14 +80,14 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
   }
 
   async function handleConfirm() {
-    if (!quote || inFlight.current) return;
+    if (!quote || inFlight.current || !session || !donorId) return;
     inFlight.current = true;
     setBusy(true);
     setError("");
     try {
       attempt.current ??= crypto.randomUUID();
       storeAttempt({ key: attempt.current, quote });
-      await confirmDonation(campaignId, quote, attempt.current);
+      await confirmDonation(campaignId, quote, attempt.current, session.token);
       attempt.current = null;
       storeAttempt();
       setQuote(null);
@@ -94,6 +102,8 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
         setRetry(false);
         setError("La cotización ya no está vigente. Revisá el saldo y solicitá una nueva.");
         router.refresh();
+      } else if (cause instanceof ApiError && cause.status === 401) {
+        setError("La sesión venció. Volvé a ingresar para reintentar.");
       } else {
         setRetry(true);
         setError("No pudimos confirmar el resultado. Reintentá con la misma solicitud.");
@@ -134,13 +144,15 @@ export function DonationForm({ campaignId, open, remainingMinor }: Props) {
             <dd className="font-semibold">{formatUsdMinor(quote.totalMinor)}</dd>
           </dl>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={handleConfirm} isLoading={busy}>
+            {donorId && <Button onClick={handleConfirm} isLoading={busy}>
               {retry ? "Reintentar confirmación" : `Confirmar ${formatUsdMinor(quote.totalMinor)}`}
-            </Button>
+            </Button>}
             {!retry && (
               <Button variant="outline" disabled={busy} onClick={() => setQuote(null)}>Editar importe</Button>
             )}
           </div>
+          {!session && <AuthForm donorOnly />}
+          {session && !donorId && <p className="text-sm">Ingresá con una cuenta de donante para confirmar el aporte.</p>}
         </div>
       ) : open ? (
         <form onSubmit={handleQuote} className="space-y-3">

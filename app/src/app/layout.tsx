@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
+import { AuthProvider } from "@/features/auth/AuthProvider";
 import { WalletProvider } from "@/shared/providers/WalletProvider";
 import { Navbar } from "@/shared/components/Navbar";
 import "./globals.css";
@@ -26,6 +27,7 @@ export default function RootLayout({
       <body
         className="flex min-h-dvh flex-col bg-background font-sans text-foreground antialiased"
       >
+        <AuthProvider>
         <WalletProvider>
           <a href="#contenido" className="action action-primary sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50">
             Ir al contenido
@@ -61,6 +63,7 @@ export default function RootLayout({
             </div>
           </footer>
         </WalletProvider>
+        </AuthProvider>
       </body>
     </html>
   );

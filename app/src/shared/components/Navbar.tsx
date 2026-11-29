@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { AccountLinks } from "@/features/auth/AccountLinks";
 import { WalletConnectButton } from "@/shared/components/WalletConnectButton";
 
 const navLinks = [
@@ -24,7 +25,10 @@ export function Navbar() {
             </Link>
           ))}
         </nav>
-        <WalletConnectButton />
+        <div className="flex flex-wrap items-center gap-2">
+          <AccountLinks />
+          <WalletConnectButton />
+        </div>
       </div>
     </header>
   );

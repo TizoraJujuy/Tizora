@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { bearer } from "@/features/auth/auth";
 import { requestApi } from "@/shared/lib/api";
 import { campaignStatus } from "@/shared/lib/campaigns";
 
@@ -34,10 +35,10 @@ export async function quoteDonation(campaignId: string, netUsdMinor: string) {
   return quote;
 }
 
-export async function confirmDonation(campaignId: string, quote: DonationQuote, key: string) {
+export async function confirmDonation(campaignId: string, quote: DonationQuote, key: string, token: string) {
   const response = await requestApi(`/campaigns/${campaignId}/donations`, {
     method: "POST",
-    headers: { "Idempotency-Key": key },
+    headers: { ...bearer(token), "Idempotency-Key": key },
     body: JSON.stringify({
       netUsdMinor: quote.netUsdMinor,
       fiatCurrency: quote.fiatCurrency,
