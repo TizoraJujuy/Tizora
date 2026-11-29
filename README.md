@@ -10,12 +10,12 @@ Se puede consultar la campaña, simular un aporte y verificar una rendición sin
 
 ## Monorepo
 
-| Directorio | Componente | Responsable |
-| --- | --- | --- |
-| `app/` | Next.js, React, TypeScript y Tailwind | @dominox45 |
-| `backend/` | API Spring Boot, Maven Wrapper y PostgreSQL | @benitezmauricio |
-| `blockchain/` | Programa Anchor y cliente de publicación | @MaxDZ-10 |
-| `docs/` | Especificación, contratos y criterios de evaluación | Equipo |
+| Directorio | Componente |
+| --- | --- |
+| `app/` | Next.js, React, TypeScript y Tailwind |
+| `backend/` | API Spring Boot, Maven Wrapper y PostgreSQL |
+| `blockchain/` | Programa Anchor y cliente de publicación |
+| `docs/` | Especificación, contratos y criterios de evaluación |
 
 ## Equipo
 
