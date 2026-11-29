@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
+import { WalletConnectButton } from "@/shared/components/WalletConnectButton";
 
 const navLinks = [
   { href: "/#campanas", label: "Campañas" },
   { href: "/#como-funciona", label: "Cómo funciona" },
   { href: "/#transparencia", label: "Transparencia" },
+  { href: "/sobre-nosotros", label: "Sobre nosotros" },
 ];
 
 export function Navbar() {
@@ -22,6 +24,7 @@ export function Navbar() {
             </Link>
           ))}
         </nav>
+        <WalletConnectButton />
       </div>
     </header>
   );

@@ -215,7 +215,7 @@ export default async function HomePage() {
             <li className="flex items-start gap-2">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
               <span>
-                Reglas de negocio, roles (`ADMIN` / `SCHOOL`) y máquina de
+                Reglas de negocio, roles (ADMIN / SCHOOL) y máquina de
                 estados en Spring Boot + PostgreSQL.
               </span>
             </li>
@@ -252,7 +252,7 @@ export default async function HomePage() {
             <li className="flex items-start gap-2">
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>
-                Los comprobantes de compra (`DEMO-001`) y datos escolares son
+                Los comprobantes de compra (DEMO-001) y datos escolares son
                 sintéticos, sin exponer datos personales de menores.
               </span>
             </li>
