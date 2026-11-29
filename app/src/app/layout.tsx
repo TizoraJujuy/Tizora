@@ -60,6 +60,9 @@ export default function RootLayout({
                 <Link href="/#como-funciona" className="hover:text-foreground hover:underline">
                   Flujo de transparencia
                 </Link>
+                <Link href="/sobre-nosotros" className="hover:text-foreground hover:underline">
+                  Sobre nosotros
+                </Link>
               </div>
             </div>
           </footer>

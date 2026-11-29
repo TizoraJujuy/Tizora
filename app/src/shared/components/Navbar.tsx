@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpenCheck, Coins, Compass, ShieldCheck } from "lucide-react";
+import { BookOpenCheck, Coins, Compass, ShieldCheck, Users } from "lucide-react";
 import { APP_NAME, SOLANA_NETWORK } from "@/shared/lib/constants";
 
 const navLinks = [
   { href: "/", label: "Campañas", icon: Compass },
   { href: "/#como-funciona", label: "Cómo funciona", icon: BookOpenCheck },
   { href: "/#transparencia", label: "Verificación Devnet", icon: ShieldCheck },
+  { href: "/sobre-nosotros", label: "Sobre nosotros", icon: Users },
 ];
 
 export function Navbar() {
