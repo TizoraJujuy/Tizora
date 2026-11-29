@@ -17,6 +17,11 @@ import { Card } from "@/shared/components/ui/Card";
 import { listCampaigns } from "@/shared/lib/campaigns";
 import { formatUsdMinor } from "@/shared/lib/usd";
 
+const landingLogos = [
+  { theme: "light", src: "/brand/tizora-logo-transparent.png" },
+  { theme: "dark", src: "/brand/tizora-logo-obsidian.png" },
+];
+
 const flowSteps = [
   {
     status: "OPEN",
@@ -86,15 +91,20 @@ export default async function HomePage() {
             <a href="#como-funciona" className="action action-secondary hidden sm:inline-flex">Cómo funciona</a>
           </div>
         </div>
-        <Image
-          src="/brand/tizora-logo-transparent.png"
-          alt="Tizora"
-          width={1254}
-          height={1254}
-          sizes="(min-width: 768px) 320px, (min-width: 640px) 208px, 160px"
-          className="mx-auto h-auto w-40 max-w-full object-contain sm:w-52 md:w-80"
-          priority
-        />
+        {landingLogos.map(({ theme, src }) => (
+          <Image
+            key={theme}
+            src={src}
+            alt="Tizora"
+            width={1254}
+            height={1254}
+            sizes="(min-width: 768px) 320px, (min-width: 640px) 208px, 160px"
+            className="mx-auto h-auto w-40 max-w-full object-contain sm:w-52 md:w-80"
+            data-landing-logo={theme}
+            priority={theme === "light"}
+            loading={theme === "dark" ? "eager" : undefined}
+          />
+        ))}
       </section>
 
       {/* Campañas activas */}

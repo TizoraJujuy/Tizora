@@ -113,6 +113,15 @@
   display: block;
 }
 
+[data-landing-logo="dark"],
+html[data-theme="dark"] [data-landing-logo="light"] {
+  display: none;
+}
+
+html[data-theme="dark"] [data-landing-logo="dark"] {
+  display: block;
+}
+
 .tizora-chrome .wallet-adapter-button-trigger {
   background-color: var(--chrome-hover);
   border: 1px solid var(--chrome-outline);
