@@ -1,24 +1,21 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { PrivyProvider } from "@privy-io/react-auth";
 import { toSolanaWalletConnectors } from "@privy-io/react-auth/solana";
+import { WalletError } from "@solana/wallet-adapter-base";
 import {
   ConnectionProvider,
   WalletProvider as SolanaWalletProvider,
 } from "@solana/wallet-adapter-react";
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "sonner";
+import { Toaster, toast } from "sonner";
 import { PRIVY_APP_ID, SOLANA_RPC_URL } from "@/shared/lib/constants";
 
 interface WalletProviderProps {
   children: ReactNode;
 }
-
-const solanaConnectors = toSolanaWalletConnectors({
-  shouldAutoConnect: false,
-});
 
 export function WalletProvider({ children }: WalletProviderProps) {
   const [queryClient] = useState(
@@ -36,9 +33,26 @@ export function WalletProvider({ children }: WalletProviderProps) {
   // Array vacío: auto-detecta Phantom, Solflare y wallets estándar del navegador
   const wallets = useMemo(() => [], []);
 
+  // Solo inicializar conectores de Privy cuando hay App ID configurado
+  const solanaConnectors = useMemo(
+    () =>
+      PRIVY_APP_ID
+        ? toSolanaWalletConnectors({ shouldAutoConnect: false })
+        : undefined,
+    []
+  );
+
+  const handleWalletError = useCallback((error: WalletError) => {
+    toast.error(error.message || "No se pudo conectar la wallet.");
+  }, []);
+
   const coreTree = (
     <ConnectionProvider endpoint={SOLANA_RPC_URL}>
-      <SolanaWalletProvider wallets={wallets} autoConnect>
+      <SolanaWalletProvider
+        wallets={wallets}
+        autoConnect
+        onError={handleWalletError}
+      >
         <WalletModalProvider>
           {children}
           <Toaster richColors position="bottom-right" />
@@ -49,7 +63,7 @@ export function WalletProvider({ children }: WalletProviderProps) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {PRIVY_APP_ID ? (
+      {PRIVY_APP_ID && solanaConnectors ? (
         <PrivyProvider
           appId={PRIVY_APP_ID}
           config={{
