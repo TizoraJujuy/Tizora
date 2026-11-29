@@ -17,6 +17,98 @@ Se puede consultar la campaña, simular un aporte y verificar una rendición sin
 | `blockchain/` | Programa Anchor y cliente de publicación | @MaxDZ-10 |
 | `docs/` | Especificación, contratos y criterios de evaluación | Equipo |
 
+## Tecnologías
+
+| Capa | Stack y herramientas |
+| --- | --- |
+| **Frontend** | Next.js 15 (App Router + Turbopack), React 19, TypeScript, Tailwind CSS v4, Zod, `@solana/wallet-adapter-react`, `@solana/web3.js`, `@coral-xyz/anchor`, Privy Auth |
+| **Backend** | Java 17+, Spring Boot 3.5.x, Spring Security (JWT OAuth2 Resource Server), Spring Data JPA / Hibernate, Maven Wrapper |
+| **Base de datos** | PostgreSQL (producción / local) y H2 en modo PostgreSQL (pruebas automatizadas) |
+| **Blockchain** | Rust, Anchor 1.2.2, Solana CLI, programa `tizora_program` desplegado en **Solana Devnet**, verificación SHA-256 (`MessageDigest` / Web Crypto) |
+| **Calidad** | JUnit 5, Spring MockMvc, ESLint, Next.js typecheck & production build |
+
+## Arquitectura
+
+La arquitectura separa la **lógica de negocio y datos privados (off-chain)** en Spring Boot + PostgreSQL de la **prueba pública de integridad y publicación autorizada (on-chain)** en Solana Devnet:
+
+```mermaid
+flowchart LR
+    User["Donante / Escuela / Admin"] -->|"HTTPS / UI"| Next["Frontend (Next.js App Router)"]
+    Next -->|"REST / JSON + JWT"| API["Backend (Spring Boot)"]
+    API -->|"JPA / Hibernate"| DB[("PostgreSQL")]
+    API -->|"Validación JSON-RPC"| Solana["Solana Devnet (tizora_program / Anchor)"]
+    Next -->|"Lectura pública RPC (Verify)"| Solana
+    Signer["Cliente TS local (Autoridad Tizora)"] -->|"publish_report (SHA-256 + PDA)"| Solana
+```
+
+- **Frontend (`app/`):** Interfaz web, flujo de donación (anónimo, con wallet conectada o con sesión), gestión de campañas y verificador público independiente contra Solana Devnet.
+- **Backend (`backend/`):** Concentra reglas de negocio, validación de transiciones de estado (`OPEN → FUNDED → PURCHASED → DELIVERED → REPORTED`), idempotencia de aportes, generación de JSON público con SHA-256 y confirmación on-chain.
+- **Blockchain (`blockchain/`):** Programa Rust + Anchor que registra de forma inmutable las huellas SHA-256 y versiones de rendiciones en cuentas PDA (`["report", campaign_key, version]`).
+
+## Diagrama UML (Modelo de Dominio)
+
+```mermaid
+classDiagram
+    class School {
+        +UUID id
+        +String name
+        +String region
+        +String verificationStatus
+    }
+
+    class AppUser {
+        +UUID id
+        +String email
+        +String name
+        +Role role "ADMIN | SCHOOL | DONOR"
+        +UUID schoolId
+    }
+
+    class Campaign {
+        +UUID id
+        +String title
+        +String description
+        +long goalMinor
+        +Status status "OPEN | FUNDED | PURCHASED | DELIVERED | REPORTED"
+        +Instant deliveryConfirmedAt
+    }
+
+    class Donation {
+        +UUID id
+        +UUID donorId "Opcional (null si es anónima)"
+        +long netUsdMinor
+        +long platformFeeMinor
+        +long processingFeeMinor
+        +String idempotencyKey
+        +String status
+        +Instant creditedAt
+    }
+
+    class Expense {
+        +UUID id
+        +String description
+        +long amountUsdMinor
+        +String receiptRef
+        +Instant createdAt
+    }
+
+    class ImpactReport {
+        +UUID id
+        +int version
+        +String hashHex
+        +String pda
+        +String txSignature
+        +Status status "PENDING_CHAIN | PUBLISHED"
+    }
+
+    School "1" --> "0..*" AppUser : representa
+    School "1" --> "0..*" Campaign : publica
+    AppUser "0..1" --> "0..*" Donation : realiza (opcional)
+    Campaign "1" --> "0..*" Donation : recibe
+    Campaign "1" --> "0..*" Expense : registra
+    Campaign "1" --> "0..*" ImpactReport : rinde
+```
+
 ## Arranque y validación
 
 El frontend en `app/` consume la API de Spring Boot. El [README del backend](backend/README.md) cubre el arranque con Java 17, PostgreSQL y la validación por API. La [guía de integración](docs/integracion.md) cubre el recorrido web, la publicación y la verificación.
